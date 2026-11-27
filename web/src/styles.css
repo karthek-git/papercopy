@@ -90,7 +90,16 @@ img { display: block; }
   align-items: center;
   gap: 12px;
 }
-.top-app-bar h1 { font: var(--md-title-large); }
+.top-app-bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
+.top-app-bar::before { content: ''; } /* balances the language switch so the title is truly centred */
+.top-app-bar > :last-child { justify-self: end; }
+.top-app-bar > div { text-align: center; }
+.top-app-bar h1 {
+  font: 600 1.5rem/2rem var(--md-font);
+  letter-spacing: -0.01em;
+  color: var(--md-sys-color-primary);
+  text-align: center;
+}
 .top-app-bar .subtitle { font: var(--md-body-small); color: var(--md-sys-color-on-surface-variant); }
 .top-app-bar__spacer { flex: 1; }
 
@@ -607,7 +616,6 @@ dialog.dialog .btn--block + .field { margin-top: 16px; }
 .livescan { padding-bottom: 190px; }
 
 /* ---------- Language switch: one small text (top app bar) ---------- */
-.top-app-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .lang-switch {
   min-width: 44px; min-height: 44px; /* touch target; the text itself stays small */
   border: 0; background: none; cursor: pointer;
