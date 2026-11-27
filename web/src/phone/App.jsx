@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { encryptJson } from '@shared/crypto.js';
 import { safetyFlags } from '@shared/flags.js';
 import { confirmedPayload, initialSelection } from '@shared/review.js';
-import { clearKeyboard } from '@shared/bridge.js';
+import { clearKeyboard, isNativeScanner, scanWithNativeScanner } from '@shared/bridge.js';
 import { extract, fetchHealth } from '../lib/api.js';
 import { resizeImage } from '../lib/resizeImage.js';
 import { ExtractionQueue } from '../lib/extractionQueue.js';
@@ -65,7 +65,7 @@ export default function App() {
 
   async function readDocuments() {
     setError(null);
-    if (images.length === 0) {
+    if (queue.state().added === 0) {
       setError('Scan or choose at least one page first');
       setStep('capture');
       return;
@@ -80,6 +80,18 @@ export default function App() {
     } catch (e) {
       setError(e.message);
       setStep('capture');
+    }
+  }
+
+  async function nativeScan() {
+    setError(null);
+    try {
+      const scanned = await scanWithNativeScanner();
+      if (scanned.length === 0) return; // cancelled in the scanner
+      scanned.forEach((page) => addPage({ ...page, previewUrl: `data:${page.mediaType};base64,${page.data}` }));
+      await readDocuments();
+    } catch (e) {
+      setError(e.message);
     }
   }
 
@@ -134,6 +146,7 @@ export default function App() {
           onRemove={removeImage}
           onRead={readDocuments}
           onScan={() => { setError(null); setStep('scan'); }}
+          onNativeScan={isNativeScanner() ? nativeScan : undefined}
           error={error}
         />
       )}

@@ -75,6 +75,41 @@ describe('background extraction in batches', () => {
   });
 });
 
+describe('native iPhone scanner', () => {
+  afterEach(() => { delete globalThis.webkit; });
+
+  it('shows no scanner button in a plain browser', () => {
+    render(<App />);
+    expect(screen.queryByRole('button', { name: /scan with iphone scanner/i })).toBeNull();
+  });
+
+  it('feeds the scanned pages into the same reading pipeline and goes straight to review', async () => {
+    globalThis.webkit = { messageHandlers: { documentScanner: { postMessage: async () => [{ mediaType: 'image/jpeg', data: 'QUJD' }, { mediaType: 'image/jpeg', data: 'REVG' }] } } };
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /scan with iphone scanner/i }));
+    expect(await screen.findByText('Walter Brunnhuber')).toBeTruthy();
+    expect(extract).toHaveBeenCalledTimes(1);
+    expect(extract.mock.calls[0][0].map((i) => i.data)).toEqual(['QUJD', 'REVG']);
+    expect(extract.mock.calls[0][1]).toEqual({ pageOffset: 0 });
+  });
+
+  it('a cancelled native scan stays on the capture screen', async () => {
+    globalThis.webkit = { messageHandlers: { documentScanner: { postMessage: async () => [] } } };
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /scan with iphone scanner/i }));
+    await waitFor(() => expect(screen.getByRole('button', { name: /scan with iphone scanner/i })).toBeTruthy());
+    expect(extract).not.toHaveBeenCalled();
+    expect(screen.queryByText('Walter Brunnhuber')).toBeNull();
+  });
+
+  it('shows the scanner error on the capture screen', async () => {
+    globalThis.webkit = { messageHandlers: { documentScanner: { postMessage: async () => { throw 'Scanning is not supported on this device'; } } } };
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /scan with iphone scanner/i }));
+    expect(await screen.findByText(/not supported on this device/i)).toBeTruthy();
+  });
+});
+
 describe('phone App without a pairing', () => {
   it('shows both patients as separate cards, the not-paired note, no send button, and copy works', async () => {
     render(<App />);

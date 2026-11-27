@@ -1,9 +1,10 @@
-export default function CaptureStep({ images, sentCount = 0, onAdd, onRemove, onRead, onScan, error }) {
+export default function CaptureStep({ images, sentCount = 0, onAdd, onRemove, onRead, onScan, onNativeScan, error }) {
   return (
     <section>
       <h2>1. Photograph the documents</h2>
       <div className="item__actions">
-        <button type="button" className="primary" onClick={onScan}>Scan with camera</button>
+        {onNativeScan && <button type="button" className="primary" onClick={onNativeScan}>Scan with iPhone scanner</button>}
+        <button type="button" className={onNativeScan ? undefined : 'primary'} onClick={onScan}>Scan with camera</button>
         <label className="button">
           Take or choose photos
           <input
