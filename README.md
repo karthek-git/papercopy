@@ -23,6 +23,18 @@ pair. Only a link from the same server is accepted, and the key is kept in memor
 To install it like an app on the iPhone: open the page in Safari, Share > Add to Home Screen. It then
 opens full screen, straight into scanning.
 
+## Copying
+
+- **Copy** on an item copies that one line.
+- **Copy section** copies every *ticked* item of that section, one per line (same format as the item copy).
+- **Copy report** copies the whole report for that patient: a header with the patient's name and birth
+  date, then Diagnoses, Medications, Allergies, Follow-ups and Other as bullet lists (ticked items only),
+  and the "Please check" notes at the end.
+
+Unlike the single-item copy, the report includes the patient's name and birth date on purpose, so a pasted
+report is never anonymous. Remember that iOS Universal Clipboard can mirror copied text to other Apple
+devices on the same iCloud account.
+
 ## When a scan mixes patients
 
 Most scans are about one patient. If the model finds more than one, the review screen shows a red

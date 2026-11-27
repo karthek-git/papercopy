@@ -29,8 +29,11 @@ function medicationText(item) {
   }
 }
 
-/** The text a doctor pastes into another app. Placeholder format until that app's format is known. */
-export function formatItemText(kind, item) {
+/**
+ * The text a doctor pastes into another app. Placeholder format until that app's format is known.
+ * With {label: false} the "Allergy:" / "Follow-up:" / "Note:" prefix is left out (for use under a heading).
+ */
+export function formatItemText(kind, item, { label = true } = {}) {
   switch (kind) {
     case 'medication':
       return medicationText(item);
@@ -39,12 +42,45 @@ export function formatItemText(kind, item) {
       return suffix ? `${clean(item.text)} (${suffix})` : clean(item.text);
     }
     case 'allergy':
-      return `Allergy: ${clean(item.text)}`;
+      return label ? `Allergy: ${clean(item.text)}` : clean(item.text);
     case 'followup':
-      return `Follow-up: ${clean(item.text)}`;
+      return label ? `Follow-up: ${clean(item.text)}` : clean(item.text);
     default:
-      return `Note: ${clean(item.text)}`;
+      return label ? `Note: ${clean(item.text)}` : clean(item.text);
   }
+}
+
+/** All items of one section, one per line, in the item copy format. */
+export function formatSectionText(kind, items) {
+  return items.map((item) => formatItemText(kind, item)).join('\n');
+}
+
+const REPORT_SECTIONS = [
+  ['Diagnoses', 'diagnosis', 'diagnoses'],
+  ['Medications', 'medication', 'medications'],
+  ['Allergies', 'allergy', 'allergies'],
+  ['Follow-ups', 'followup', 'followups'],
+  ['Other', 'freetext', 'freetext'],
+];
+
+/**
+ * The whole report for one patient: header, headed sections with bullets (ticked items only) and the
+ * "Please check" notes. Empty when nothing is ticked. The header carries the patient's name and birth
+ * date on purpose, so a pasted report is never anonymous.
+ */
+export function formatReportText(patient, selectedIds, flags = []) {
+  const selected = new Set(selectedIds);
+  const blocks = [];
+  for (const [title, kind, key] of REPORT_SECTIONS) {
+    const lines = (patient[key] ?? [])
+      .filter((item) => selected.has(item.id))
+      .map((item) => `- ${formatItemText(kind, item, { label: false })}`);
+    if (lines.length > 0) blocks.push(`${title}\n${lines.join('\n')}`);
+  }
+  if (blocks.length === 0) return '';
+  const header = [clean(patient.name), patient.dob ? `born ${patient.dob}` : ''].filter(Boolean).join(', ');
+  const notes = flags.length > 0 ? [`Please check\n${flags.map((f) => `- ${f.message}`).join('\n')}`] : [];
+  return [header, ...blocks, ...notes].join('\n\n');
 }
 
 /** Ids pre-ticked for a patient: everything the model was reasonably sure about. */

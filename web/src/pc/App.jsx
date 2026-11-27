@@ -80,7 +80,6 @@ export default function App() {
   return (
     <main className="app app--wide">
       <header className="top-app-bar">
-        <span className="top-app-bar__logo" aria-hidden="true"><Icon name="doc" /></span>
         <div>
           <h1>Paper-to-PC</h1>
           <p className="subtitle">Hospital PC</p>

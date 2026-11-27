@@ -38,6 +38,59 @@ async function addFiles(count) {
   await waitFor(() => expect(screen.getAllByAltText(/^Page \d+$/).length).toBe(count));
 }
 
+describe('copying whole sections and the whole report', () => {
+  const card = () => within(screen.getByRole('region', { name: 'Walter Brunnhuber' }));
+
+  it('has no header logo', async () => {
+    render(<App />);
+    expect(document.querySelector('.top-app-bar__logo')).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Paper-to-PC' })).toBeTruthy();
+  });
+
+  it('Copy section copies all ticked items of that section, one per line', async () => {
+    render(<App />);
+    await readDocuments();
+    const [diagnoses, medications] = card().getAllByRole('button', { name: /^copy section$/i });
+    fireEvent.click(diagnoses);
+    expect(copyText).toHaveBeenLastCalledWith('Hyperkaliämie, behoben (resolved)');
+    fireEvent.click(medications);
+    const text = copyText.mock.calls.at(-1)[0];
+    expect(text.split('\n')).toHaveLength(10);
+    expect(text).toContain('Apixaban 2.5 mg, 1-0-1-0 (changed: 5 mg -> 2.5 mg)');
+    expect(text).toContain('Ramipril 5 mg, 1-0-0-0 (stopped)');
+  });
+
+  it('Copy section leaves out items that were unticked and is disabled when nothing is ticked', async () => {
+    render(<App />);
+    await readDocuments();
+    const ramipril = card().getByLabelText('Ramipril 5 mg 1-0-0-0');
+    fireEvent.click(ramipril);
+    fireEvent.click(card().getAllByRole('button', { name: /^copy section$/i })[1]);
+    expect(copyText.mock.calls.at(-1)[0]).not.toContain('Ramipril');
+    fireEvent.click(card().getByLabelText('Hyperkaliämie, behoben'));
+    expect(card().getAllByRole('button', { name: /^copy section$/i })[0].disabled).toBe(true);
+  });
+
+  it('Copy report copies the whole report with the patient header, sections and the please-check notes', async () => {
+    render(<App />);
+    await readDocuments();
+    fireEvent.click(card().getByRole('button', { name: /^copy report$/i }));
+    const text = copyText.mock.calls.at(-1)[0];
+    expect(text.startsWith('Walter Brunnhuber, born 1946-03-04\n\nDiagnoses\n- Hyperkaliämie, behoben (resolved)')).toBe(true);
+    expect(text).toContain('\n\nMedications\n- Sacubitril/Valsartan 24/26 mg, 1-0-1-0 (new)');
+    expect(text).toContain('\n\nAllergies\n- jodhaltiges Kontrastmittel\n- keine bekannt');
+    expect(text).toContain('\n\nPlease check\n- Documents disagree about allergies');
+    expect(text).not.toContain('Anton Sedlmair');
+  });
+
+  it('shows Copied on the report button after copying', async () => {
+    render(<App />);
+    await readDocuments();
+    fireEvent.click(card().getByRole('button', { name: /^copy report$/i }));
+    expect(await card().findByRole('button', { name: /^copied$/i })).toBeTruthy();
+  });
+});
+
 describe('background extraction in batches', () => {
   it('sends 3 pages as soon as they are added and the rest when reading finishes, with page offsets', async () => {
     render(<App />);

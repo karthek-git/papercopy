@@ -158,7 +158,6 @@ export default function App() {
   return (
     <main className="app">
       <header className="top-app-bar">
-        <span className="top-app-bar__logo" aria-hidden="true"><Icon name="doc" /></span>
         <div>
           <h1>Paper-to-PC</h1>
           {provider && <p className="subtitle">Reading documents with: {provider}</p>}

@@ -1,6 +1,8 @@
 import ItemRow from './ItemRow.jsx';
 import KeyboardActions from './KeyboardActions.jsx';
 import Icon from '../ui/Icon.jsx';
+import CopyButton from '../ui/CopyButton.jsx';
+import { formatReportText, formatSectionText } from '@shared/review.js';
 
 const SECTIONS = [
   ['Diagnoses', 'diagnosis', 'diagnoses'],
@@ -24,10 +26,19 @@ export default function PatientCard({ patient, selectedIds, onToggle, flags, onS
     <section className="card" aria-label={patient.name}>
       <div className="card__header">
         <span className="avatar" aria-hidden="true">{initials(patient.name)}</span>
-        <div>
+        <div className="card__title">
           <h2>{patient.name}</h2>
           <p className="muted">Born {patient.dob ?? 'unknown'}</p>
         </div>
+      </div>
+      <div className="card__actions">
+        <CopyButton
+          variant="tonal"
+          disabled={selectedIds.length === 0}
+          getText={() => formatReportText(patient, selectedIds, flags)}
+        >
+          Copy report
+        </CopyButton>
       </div>
       {flags.length > 0 && (
         <div className="banner banner--warning">
@@ -40,7 +51,15 @@ export default function PatientCard({ patient, selectedIds, onToggle, flags, onS
       )}
       {SECTIONS.map(([title, kind, key]) => (patient[key]?.length ? (
         <div key={key}>
-          <h3 className="section-title">{title}</h3>
+          <div className="section-head">
+            <h3 className="section-title">{title}</h3>
+            <CopyButton
+              disabled={!patient[key].some((item) => selected.has(item.id))}
+              getText={() => formatSectionText(kind, patient[key].filter((item) => selected.has(item.id)))}
+            >
+              Copy section
+            </CopyButton>
+          </div>
           <ul className="items">
             {patient[key].map((item) => (
               <ItemRow

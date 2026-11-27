@@ -66,6 +66,12 @@ describe('PC App hardening', () => {
 });
 
 describe('PC App', () => {
+  it('has no header logo', async () => {
+    render(<App />);
+    await pairing();
+    expect(document.querySelector('.top-app-bar__logo')).toBeNull();
+  });
+
   it('shows a QR image and a phone url with the key in the fragment, and never sends the key to the server', async () => {
     render(<App />);
     const { session, key, text } = await pairing();

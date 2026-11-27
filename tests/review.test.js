@@ -108,3 +108,58 @@ test('toKeyboardItems caps very long text at 2000 characters', () => {
   const [item] = toKeyboardItems(p, ['t1']);
   assert.equal(item.text.length, 2000);
 });
+
+import { formatSectionText, formatReportText } from '../shared/review.js';
+
+const fullPatient = () => ({
+  id: 'p1', name: 'Walter Brunnhuber', dob: '1946-03-04', documents: [],
+  diagnoses: [dx({ id: 'd1', text: 'Hyperkaliämie, behoben', status: 'resolved' }), dx({ id: 'd2', text: 'Herzinsuffizienz' })],
+  medications: [med({ id: 'm1' }), med({ id: 'm2', substance: 'Metformin', strength: null, scheduleRaw: null, change: null, status: 'stopped' })],
+  allergies: [plain('a1', 'jodhaltiges Kontrastmittel')],
+  followups: [plain('f1', 'Kreatinin in 1 Woche')],
+  freetext: [plain('t1', 'Magnesium')],
+});
+
+test('formatItemText can drop the kind prefix for use under a heading', () => {
+  assert.equal(formatItemText('allergy', plain('a1', 'Penicillin'), { label: false }), 'Penicillin');
+  assert.equal(formatItemText('followup', plain('f1', 'Kontrolle'), { label: false }), 'Kontrolle');
+  assert.equal(formatItemText('freetext', plain('t1', 'Magnesium'), { label: false }), 'Magnesium');
+  assert.equal(formatItemText('allergy', plain('a1', 'Penicillin')), 'Allergy: Penicillin');
+});
+
+test('formatSectionText joins the item lines with new lines, in the item copy format', () => {
+  const p = fullPatient();
+  assert.equal(
+    formatSectionText('medication', p.medications),
+    'Apixaban 2.5 mg, 1-0-1-0 (changed: 5 mg -> 2.5 mg)\nMetformin (stopped)',
+  );
+  assert.equal(formatSectionText('allergy', p.allergies), 'Allergy: jodhaltiges Kontrastmittel');
+  assert.equal(formatSectionText('medication', []), '');
+});
+
+test('formatReportText gives a header, headed sections with bullets, and the flags', () => {
+  const flags = [{ id: 'x', severity: 'check', message: 'Documents disagree about allergies, please check.', itemIds: [] }];
+  const text = formatReportText(fullPatient(), ['d1', 'd2', 'm1', 'm2', 'a1', 'f1', 't1'], flags);
+  assert.equal(text, [
+    'Walter Brunnhuber, born 1946-03-04',
+    'Diagnoses\n- Hyperkaliämie, behoben (resolved)\n- Herzinsuffizienz',
+    'Medications\n- Apixaban 2.5 mg, 1-0-1-0 (changed: 5 mg -> 2.5 mg)\n- Metformin (stopped)',
+    'Allergies\n- jodhaltiges Kontrastmittel',
+    'Follow-ups\n- Kreatinin in 1 Woche',
+    'Other\n- Magnesium',
+    'Please check\n- Documents disagree about allergies, please check.',
+  ].join('\n\n'));
+});
+
+test('formatReportText only includes ticked items and skips empty sections', () => {
+  const text = formatReportText(fullPatient(), ['m2', 't1']);
+  assert.equal(text, 'Walter Brunnhuber, born 1946-03-04\n\nMedications\n- Metformin (stopped)\n\nOther\n- Magnesium');
+  assert.doesNotMatch(text, /Diagnoses|Allergies|Follow-ups|Please check/);
+});
+
+test('formatReportText leaves out an unknown birth date and returns empty text when nothing is ticked', () => {
+  const p = { ...fullPatient(), dob: null };
+  assert.match(formatReportText(p, ['m2']), /^Walter Brunnhuber\n\n/);
+  assert.equal(formatReportText(fullPatient(), []), '');
+  assert.doesNotMatch(formatReportText(fullPatient(), ['d1', 'm1', 'a1']), /undefined|null/);
+});
