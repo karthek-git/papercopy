@@ -507,21 +507,8 @@ dialog.dialog .btn--block + .field { margin-top: 16px; }
   display: flex;
   gap: 4px;
   border-radius: var(--md-shape-full);
-  /* Liquid-glass look: translucent, blurred and brightened background, a light rim and soft depth. */
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-high) 58%, transparent);
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
-  backdrop-filter: blur(22px) saturate(180%);
-  border: 1px solid color-mix(in srgb, #fff 45%, transparent);
-  box-shadow:
-    0 8px 28px color-mix(in srgb, #000 18%, transparent),
-    inset 0 1px 0 color-mix(in srgb, #fff 70%, transparent),
-    inset 0 -1px 0 color-mix(in srgb, #000 6%, transparent);
-}
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .navbar { background: var(--md-sys-color-surface-container-high); }
-}
-@media (prefers-reduced-transparency: reduce) {
-  .navbar { background: var(--md-sys-color-surface-container-high); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  background: var(--md-sys-color-surface-container-high);
+  box-shadow: var(--md-elevation-3);
 }
 .navbar__item {
   flex: 1;
@@ -541,8 +528,7 @@ dialog.dialog .btn--block + .field { margin-top: 16px; }
 .navbar__item--active,
 .navbar__item--active:hover {
   color: var(--md-sys-color-on-secondary-container);
-  background: color-mix(in srgb, var(--md-sys-color-secondary-container) 85%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 55%, transparent);
+  background: var(--md-sys-color-secondary-container);
 }
 .navbar__pill { position: relative; display: grid; place-items: center; }
 .navbar__dot {
@@ -613,9 +599,8 @@ dialog.dialog .btn--block + .field { margin-top: 16px; }
   margin: 0;
   padding: 8px 10px;
   border-radius: var(--md-shape-lg);
-  background: color-mix(in srgb, var(--md-sys-color-surface-container-high) 70%, transparent);
-  -webkit-backdrop-filter: blur(16px) saturate(160%);
-  backdrop-filter: blur(16px) saturate(160%);
+  background: var(--md-sys-color-surface-container-high);
+  box-shadow: var(--md-elevation-2);
 }
 .fab-bar--scan .strip:empty { display: none; }
 .fab-bar--scan .fab-bar__buttons { display: flex; justify-content: center; align-items: center; gap: 16px; }
