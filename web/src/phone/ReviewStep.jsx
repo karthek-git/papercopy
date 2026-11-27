@@ -1,13 +1,15 @@
 import PatientCard from './PatientCard.jsx';
+import Icon from '../ui/Icon.jsx';
 
 export default function ReviewStep({ patients, selected, flagsByPatient, onToggle, onShowScan, demo, paired, sending, error, onSend }) {
   return (
-    <section>
-      <h2>2. Check and copy</h2>
+    <>
+      <h2>Check and copy</h2>
       {demo && (
-        <p className="warning" role="alert">
-          Demo mode: these results are sample data, not read from your photos.
-        </p>
+        <div className="banner banner--error" role="alert">
+          <Icon name="warning" />
+          <p>Demo mode: these results are sample data, not read from your photos.</p>
+        </div>
       )}
       {patients.map((p) => (
         <PatientCard
@@ -19,14 +21,24 @@ export default function ReviewStep({ patients, selected, flagsByPatient, onToggl
           onShowScan={onShowScan}
         />
       ))}
-      {error && <p className="error" role="alert">{error}</p>}
-      {paired ? (
-        <button type="button" className="primary" disabled={sending} onClick={onSend}>
-          {sending ? 'Sending…' : 'Confirm and send to PC'}
-        </button>
-      ) : (
-        <p className="muted">Not paired with a PC. You can still copy items.</p>
+      {error && (
+        <div className="banner banner--error" role="alert">
+          <Icon name="error" />
+          <p>{error}</p>
+        </div>
       )}
-    </section>
+      <div className="bottom-bar">
+        <div className="bottom-bar__inner">
+          {paired ? (
+            <button type="button" className="btn btn--filled btn--icon-lead" disabled={sending} onClick={onSend}>
+              <Icon name="send" size={18} />
+              {sending ? 'Sending…' : 'Confirm and send to PC'}
+            </button>
+          ) : (
+            <p className="muted">Not paired with a PC. You can still copy items.</p>
+          )}
+        </div>
+      </div>
+    </>
   );
 }

@@ -12,6 +12,7 @@ import CaptureStep from './CaptureStep.jsx';
 import LiveScan from './LiveScan.jsx';
 import ReviewStep from './ReviewStep.jsx';
 import ScanViewer from './ScanViewer.jsx';
+import Icon from '../ui/Icon.jsx';
 import '../styles.css';
 
 const makeQueue = () => new ExtractionQueue({ extract: (images, options) => extract(images, options), batchSize: 3, concurrency: 2 });
@@ -128,15 +129,22 @@ export default function App() {
 
   return (
     <main className="app">
-      <header>
-        <h1>Paper-to-PC</h1>
-        {provider && <p className="muted">Reading documents with: {provider}</p>}
+      <header className="top-app-bar">
+        <span className="top-app-bar__logo" aria-hidden="true"><Icon name="doc" /></span>
+        <div>
+          <h1>Paper-to-PC</h1>
+          {provider && <p className="subtitle">Reading documents with: {provider}</p>}
+        </div>
       </header>
       {step === 'reading' && (
-        <p role="status" className="spinner">
-          Reading documents…
-          {queueState.batches.length > 0 && ` batch ${queueState.batches.filter((b) => b.status === 'done').length} of ${queueState.batches.length} done`}
-        </p>
+        <section className="card reading">
+          <div className="progress" aria-hidden="true" />
+          <h2>Reading documents</h2>
+          <p role="status" className="supporting">
+            Reading documents…
+            {queueState.batches.length > 0 && ` batch ${queueState.batches.filter((b) => b.status === 'done').length} of ${queueState.batches.length} done`}
+          </p>
+        </section>
       )}
       {step === 'capture' && (
         <CaptureStep
@@ -174,7 +182,12 @@ export default function App() {
           onSend={send}
         />
       )}
-      {step === 'sent' && <p role="status">Sent. The photos and results were cleared from this page.</p>}
+      {step === 'sent' && (
+        <div className="banner banner--success">
+          <Icon name="check" />
+          <p role="status">Sent. The photos and results were cleared from this page.</p>
+        </div>
+      )}
       {viewer && <ScanViewer images={images} page={viewer.page} bbox={viewer.bbox} onClose={() => setViewer(null)} />}
     </main>
   );

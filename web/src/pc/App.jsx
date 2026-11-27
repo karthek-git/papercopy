@@ -4,6 +4,7 @@ import { usePcSession } from './usePcSession.js';
 import PairingQr from './PairingQr.jsx';
 import ResultView from './ResultView.jsx';
 import DiffPanel from './DiffPanel.jsx';
+import Icon from '../ui/Icon.jsx';
 import '../styles.css';
 
 const NO_ALLERGY = /keine\s+(bekannt|allergie)|\bnka\b/i;
@@ -77,41 +78,74 @@ export default function App() {
   const extra = payload ? notWritten(payload) : [];
 
   return (
-    <main className="app">
-      <header>
-        <h1>Paper-to-PC</h1>
-        <p className="muted">Hospital PC</p>
+    <main className="app app--wide">
+      <header className="top-app-bar">
+        <span className="top-app-bar__logo" aria-hidden="true"><Icon name="doc" /></span>
+        <div>
+          <h1>Paper-to-PC</h1>
+          <p className="subtitle">Hospital PC</p>
+        </div>
       </header>
 
-      {session.status === 'waiting' && <PairingQr phoneUrl={session.phoneUrl} />}
+      {session.status === 'waiting' && (
+        <>
+          <PairingQr phoneUrl={session.phoneUrl} />
+          <button type="button" className="btn btn--outlined" onClick={session.rotate}>New scan</button>
+        </>
+      )}
       {session.status === 'error' && (
         <section className="card">
-          <p className="error" role="alert">{session.error}</p>
-          <button type="button" className="primary" onClick={session.rotate}>New scan</button>
+          <div className="banner banner--error" role="alert">
+            <Icon name="error" />
+            <p>{session.error}</p>
+          </div>
+          <button type="button" className="btn btn--filled" style={{ marginTop: 12 }} onClick={session.rotate}>New scan</button>
         </section>
       )}
       {session.status === 'received' && payload && (
         <>
           {payload.provider === 'demo' && (
-            <p className="warning" role="alert">Demo data: these results are sample data, not read from the doctor's photos.</p>
+            <div className="banner banner--error" role="alert">
+              <Icon name="warning" />
+              <p>Demo data: these results are sample data, not read from the doctor's photos.</p>
+            </div>
           )}
           <ResultView patients={payload.patients} flags={payload.flags ?? []} />
           {extra.length > 0 && (
-            <section className="card">
-              <h3>Not written to the record</h3>
-              <p className="muted">These confirmed items have no place in the record yet. Please note them manually.</p>
-              <ul>{extra.map((line) => <li key={line}>{line}</li>)}</ul>
-            </section>
+            <div className="banner banner--info">
+              <Icon name="info" />
+              <div>
+                <h3>Not written to the record</h3>
+                <p>These confirmed items have no place in the record yet. Please note them manually.</p>
+                <ul style={{ marginTop: 8 }}>{extra.map((line) => <li key={line}>{line}</li>)}</ul>
+              </div>
+            </div>
           )}
           <DiffPanel before={before} after={after} pending={pending} />
-          {writeError && <p className="error" role="alert">{writeError}</p>}
-          {after
-            ? <p role="status">Written to the record.</p>
-            : <button type="button" className="primary" disabled={writing} onClick={write}>{writing ? 'Writing…' : 'Write to record'}</button>}
-          <button type="button" onClick={session.rotate}>New scan</button>
+          {writeError && (
+            <div className="banner banner--error" role="alert">
+              <Icon name="error" />
+              <p>{writeError}</p>
+            </div>
+          )}
+          {after && (
+            <div className="banner banner--success">
+              <Icon name="check" />
+              <p role="status">Written to the record.</p>
+            </div>
+          )}
+          <div className="bottom-bar bottom-bar--wide">
+            <div className="bottom-bar__inner">
+              <button type="button" className="btn btn--outlined" onClick={session.rotate}>New scan</button>
+              {!after && (
+                <button type="button" className="btn btn--filled btn--icon-lead" disabled={writing} onClick={write}>
+                  <Icon name="send" size={18} />{writing ? 'Writing…' : 'Write to record'}
+                </button>
+              )}
+            </div>
+          </div>
         </>
       )}
-      {session.status === 'waiting' && <button type="button" onClick={session.rotate}>New scan</button>}
     </main>
   );
 }

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { formatItemText } from '@shared/review.js';
 import { copyText } from '../lib/clipboard.js';
+import { chipVariant } from '../ui/chipVariant.js';
+import Icon from '../ui/Icon.jsx';
 
 const LOW = 0.7;
 
@@ -15,7 +17,6 @@ function chipsFor(kind, item) {
     if (item.status !== 'unchanged') chips.push(item.status);
     if (item.change) chips.push(`${item.change.from} → ${item.change.to}`);
   }
-  if (item.source?.handwritten) chips.push('handwritten');
   return chips;
 }
 
@@ -34,18 +35,29 @@ export default function ItemRow({ kind, item, checked, onToggle, onShowScan }) {
   return (
     <li className={`item${checked ? '' : ' item--off'}`}>
       <label className="item__main">
-        <input type="checkbox" checked={checked} onChange={() => onToggle(item.id)} />
+        <span className="item__check">
+          <input type="checkbox" checked={checked} onChange={() => onToggle(item.id)} />
+        </span>
         <span className="item__text">{item.text}</span>
       </label>
       <div className="item__meta">
-        {chipsFor(kind, item).map((chip) => <span key={chip} className="chip">{chip}</span>)}
-        {item.confidence < LOW && <span className="chip chip--warn">Low confidence</span>}
+        {chipsFor(kind, item).map((chip) => (
+          <span key={chip} className={`chip chip--${chipVariant(chip)}`}>{chip}</span>
+        ))}
+        {item.source?.handwritten && <span className="chip"><Icon name="edit" size={14} />handwritten</span>}
+        {item.confidence < LOW && <span className="chip chip--warning"><Icon name="warning" size={14} />Low confidence</span>}
       </div>
       <div className="item__actions">
-        <button type="button" onClick={copy}>{copyState === 'copied' ? 'Copied' : 'Copy'}</button>
-        <button type="button" className="link" onClick={() => onShowScan(item)}>Show on scan</button>
+        <button type="button" className="btn btn--text btn--small btn--icon-lead" onClick={copy}>
+          <Icon name={copyState === 'copied' ? 'check' : 'copy'} size={18} />
+          <span>{copyState === 'copied' ? 'Copied' : 'Copy'}</span>
+        </button>
+        <button type="button" className="btn btn--text btn--small btn--icon-lead" onClick={() => onShowScan(item)}>
+          <Icon name="eye" size={18} />
+          <span>Show on scan</span>
+        </button>
       </div>
-      {copyState === 'failed' && <p className="error" role="status">Copy failed, select and copy manually</p>}
+      {copyState === 'failed' && <p className="error-text" role="status">Copy failed, select and copy manually</p>}
     </li>
   );
 }

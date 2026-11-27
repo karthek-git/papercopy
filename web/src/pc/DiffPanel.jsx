@@ -3,7 +3,7 @@ export default function DiffPanel({ before, after, pending }) {
   const types = [...new Set([...Object.keys(before ?? {}), ...Object.keys(pending ?? {})])].sort();
   const count = (dump, type) => (dump?.[type] ?? []).length;
   return (
-    <section className="card">
+    <section className="card card--outlined">
       <h2>Record before and after</h2>
       <table className="diff">
         <thead>

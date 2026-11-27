@@ -11,7 +11,8 @@
     "dev:server": "node --watch --env-file-if-exists=.env server/index.js",
     "dev:web": "vite",
     "build": "vite build",
-    "start": "node --env-file-if-exists=.env server/index.js"
+    "start": "node --env-file-if-exists=.env server/index.js",
+    "gen:theme": "rolldown scripts/gen-theme.mjs --platform node --format esm --file .superpowers/gen-theme.bundle.mjs && node .superpowers/gen-theme.bundle.mjs"
   },
   "keywords": [],
   "type": "module",
@@ -23,6 +24,7 @@
     "ws": "^8.23.0"
   },
   "devDependencies": {
+    "@material/material-color-utilities": "^0.4.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.13",
     "@vitejs/plugin-react": "^6.3.0",
