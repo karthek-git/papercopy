@@ -31,8 +31,8 @@ The phone app has two tabs at the bottom, and they are independent:
   Disconnect button. **Pair with a PC** on the review screen jumps to this tab and returns to your results
   when pairing succeeds.
 
-The live camera is full screen (the tab bar is hidden) with **Capture** and **Done** buttons floating at the
-bottom and the pages in a single row that scrolls sideways. On the other screens the main action
+The tab bar is a floating glass pill. The live camera is full screen (tab bar hidden) with the pages in a single row directly above the **Capture** and **Done** buttons, which float at the
+bottom. The row scrolls sideways. On the other screens the main action
 (**Read documents**, **Confirm and send to PC**) floats above the tab bar. Only a link from the same server is
 accepted for pairing, and the key is kept in memory only.
 

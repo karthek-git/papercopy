@@ -150,7 +150,6 @@ export default function LiveScan({
         {status === 'starting' && <p>Checking the camera…</p>}
         {flash && <div className="livescan__flash" aria-hidden="true" />}
       </div>
-      <PageThumbs pages={pages} sentCount={sentCount} onRemove={onRemove} />
       {error && (
         <div className="banner banner--error" role="alert">
           <Icon name="error" />
@@ -159,10 +158,13 @@ export default function LiveScan({
       )}
       <div className="fab-bar fab-bar--scan">
         <div className="fab-bar__inner">
-          <button type="button" className="fab fab--capture" onClick={manualCapture} disabled={status !== 'ready'} aria-label="Capture">
-            <Icon name="camera" size={32} />
-          </button>
-          <button type="button" className="btn btn--filled btn--fab" onClick={finish}>Done</button>
+          <PageThumbs pages={pages} sentCount={sentCount} onRemove={onRemove} />
+          <div className="fab-bar__buttons">
+            <button type="button" className="fab fab--capture" onClick={manualCapture} disabled={status !== 'ready'} aria-label="Capture">
+              <Icon name="camera" size={32} />
+            </button>
+            <button type="button" className="btn btn--filled btn--fab" onClick={finish}>Done</button>
+          </div>
         </div>
       </div>
       {idle && <FinishedDialog onDone={finish} onKeep={keepScanning} />}
