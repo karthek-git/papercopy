@@ -5,6 +5,7 @@ import path from 'node:path';
 import { getProvider } from './providers/index.js';
 import { extractDocuments } from './extract.js';
 import { httpError } from './errors.js';
+import { createMockFhir } from './mockFhir.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MEDIA_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
@@ -37,6 +38,8 @@ export function createApp({ provider = getProvider(process.env) } = {}) {
       res.status(status).json({ error: status === 500 ? 'Extraction failed' : err.message });
     }
   });
+
+  app.use('/mock-fhir', createMockFhir().router);
 
   const dist = path.join(root, 'dist');
   if (existsSync(dist)) app.use(express.static(dist));
