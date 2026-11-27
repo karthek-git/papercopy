@@ -1,0 +1,195 @@
+# Paper-to-PC MVP Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** A web app where a doctor photographs paper medical letters on a phone, a vision model extracts a structured list, the doctor confirms it, and it reaches a PC end-to-end encrypted and is written to a FHIR record.
+
+**Architecture:** Two hand-off paths leave the phone page. Path A (organizer clarification): every extracted item has a copy button so the doctor can paste it into the hospital's separate iPhone app, which syncs to the PC itself. Path B (kept for hospitals without that infrastructure): the PC web page, described next. One Node server serves two static pages (phone, PC), an extraction endpoint (Claude vision, tool-call JSON schema), a dumb WebSocket relay that forwards ciphertext only, and an in-memory mock FHIR store. The PC creates a session and shows a QR code holding the session id and an AES-GCM key in the URL fragment (never sent to the server). The phone encrypts the doctor-confirmed JSON in the browser and sends it through the relay. A deterministic rules layer (schedule parser, status words, safety flags) sits after the model.
+
+**Tech Stack:** Node 24 (ESM, `node:test`), express, ws, qrcode, @anthropic-ai/sdk, WebCrypto, plain HTML/JS (no build step).
+
+**Spec:** `/home/karthik/c/and/AndroidStudioProjects/neph2/Paper_to_PC_Solution.pdf` (Sections 2-5) and `/home/karthik/c/and/AndroidStudioProjects/neph2/bgn.md`. There is no separate design doc; the user opted out of the design conversation and asked for the MVP directly.
+
+## Global Constraints
+
+- Target is an iPhone browser (Safari), so the phone page must be a plain web page with `<input type="file" accept="image/*" capture="environment" multiple>`; nothing is saved to the camera roll by the app.
+- Camera and WebCrypto need a secure context: the server must support HTTPS with a self-signed cert (Task 9); plain `localhost` is fine for development.
+- The AES key travels only in the QR URL fragment (`#k=...`), never in a query string, request body, or server log.
+- The relay stores nothing on disk, never logs message bodies, and deletes a session after delivery or disconnect.
+- Nothing reaches the FHIR store unless the doctor confirmed that item.
+- Organizer clarification: the phone page must offer a copy option per item for pasting into another iPhone app; the PC page and relay remain required as the fallback for hospitals without that app. Copy text is plain and human-readable, and carries no patient name or DOB. The exact format the other app expects is unknown, so the per-item format is a placeholder to be swapped later in one function (`formatItemText`).
+- iOS Universal Clipboard can mirror copied text to other Apple devices on the same iCloud account; the copy UI says "Copied" and the README must note this.
+- Safety flags use the wording "please check"; no treatment advice anywhere in UI copy or output.
+- Only fake test data is ever sent to the Anthropic API or any public FHIR server (HAPI is open to everyone).
+- Model id is read from `EXTRACT_MODEL`, default `claude-sonnet-5-5`; API key from `ANTHROPIC_API_KEY`. With no key the server runs in demo mode and returns `fixtures/demo-extraction.json`.
+- FHIR version is R4; resources: Condition, MedicationStatement, AllergyIntolerance, Provenance.
+- Status vocabulary: certainty `confirmed|suspected|excluded|history`; med status `new|changed|unchanged|stopped|paused|temporary`.
+- Out of scope for this plan (stretch): a custom URL scheme or share-sheet integration with the other iPhone app (copy and paste only), on-device de-identification, ICD-10-GM retrieval, ATC mapping, 2D medication-plan code, image deskew/shadow removal.
+
+## Review Focus
+
+- Two patients in one stack with different birth dates must never merge (Task 2).
+- Schedule strings other than `1-0-1-0`: `1-0-1`, `0-0-0-1`, `1/2-0-1/2-0`, `½-0-½-0`, garbage text (Task 2).
+- Model returns malformed or schema-violating JSON, or no image is sent: endpoint answers 422/400 with a message and does not crash (Task 3).
+- "V.a." and "behoben" map to provisional / resolved in FHIR, not confirmed / active (Task 5).
+- Wrong key or tampered ciphertext: PC shows an error and writes nothing (Task 6, 9).
+- Relay: phone connects before PC, third peer on the same session, oversized message, unknown session (Task 6).
+- Unconfirmed items are excluded from the FHIR bundle (Task 5).
+- Copy text for items with missing fields (no strength, schedule or change; umlauts; very long free text) is still clean, never contains `undefined`/`null`, and copy works when `navigator.clipboard` is unavailable (Task 8).
+
+---
+
+### Task 1: Scaffold and server skeleton
+
+**Files:**
+- Create: `package.json`, `.gitignore`, `server/index.js`, `server/app.js`, `tests/health.test.js`
+
+**Interfaces:**
+- Produces: `createApp(): express.Express` in `server/app.js` (JSON body limit 25mb, serves `public/`, `GET /api/health` → `{ok:true,demo:boolean}` where `demo` is true when `ANTHROPIC_API_KEY` is unset). `server/index.js` starts HTTP on `PORT` (default 3000).
+
+- [ ] **Step 1:** In the project root run `git init`, then `npm init -y`, set `"type":"module"` and a `test` script `node --test tests/`, and `npm i express ws qrcode @anthropic-ai/sdk`. `.gitignore`: `node_modules`, `certs/`.
+- [ ] **Step 2: Write failing test** `tests/health.test.js`: start `createApp()` on an ephemeral port, `GET /api/health` returns 200 and `{ok:true, demo:true}` when the key is unset.
+- [ ] **Step 3:** Run `npm test`. Expected: FAIL (module not found).
+- [ ] **Step 4:** Implement `createApp` and `server/index.js`.
+- [ ] **Step 5:** Run `npm test`. Expected: PASS.
+- [ ] **Step 6:** `git add -A && git commit -m "feat: server skeleton"`
+
+### Task 2: Schema, rules layer, patient grouping
+
+**Files:**
+- Create: `server/schema.js`, `server/rules.js`, `tests/rules.test.js`
+
+**Interfaces:**
+- Produces from `schema.js`: `EXTRACTION_TOOL` (Anthropic tool definition named `record_extraction` whose `input_schema` returns `{patients: Patient[]}`), `validateExtraction(obj): {ok:true,value}|{ok:false,error:string}`.
+- Patient shape: `{name, dob (ISO date or null), documents:[{type,date,page}], diagnoses:[Item], medications:[Item], allergies:[Item], followups:[Item], freetext:[Item]}`. Every Item has `id` (string), `text`, `source:{page:number, bbox:number[]|null, handwritten:boolean}`, `confidence:number 0-1`. Diagnosis adds `certainty`, `status:'active'|'resolved'|'history'`, `change?:{from,to}`. Medication adds `substance`, `strength`, `scheduleRaw`, `schedule`, `status`, `change?:{from,to}`, `note?`.
+- Produces from `rules.js`: `parseSchedule(raw: string): {morning,noon,evening,night}|null` (numbers; fractions like `1/2` and `½` allowed), `normalizeMedStatus(word: string): MedStatus|null` (German words: NEU→new, Dosis reduziert/erhöht→changed, abgesetzt/STOP→stopped, pausiert→paused, befristet→temporary), `normalizeCertainty(word): Certainty|null` (V.a.→suspected, Z.n./Zustand nach→history, Ausschluss/ausgeschlossen→excluded, behoben→resolved status handled by caller), `groupPatients(patients: Patient[]): Patient[]` (merge only when normalized name AND dob both match; same name with different dob stays separate; a record with null dob merges only into a unique same-name patient).
+
+- [ ] **Step 1: Write failing tests** in `tests/rules.test.js`: `parseSchedule('1-0-1-0')` equals `{morning:1,noon:0,evening:1,night:0}`; `'1-0-1'` → evening 1, night 0; `'0-0-0-1'` → night 1; `'1/2-0-1/2-0'` and `'½-0-½-0'` → morning 0.5, evening 0.5; `'abc'` and `''` → null. `normalizeMedStatus('NEU')==='new'`, `'abgesetzt'==='stopped'`, `'pausiert'==='paused'`, unknown → null. `groupPatients` keeps two "Müller" with different dob separate and merges two "Walter Brunnhuber" 1946-… records.
+- [ ] **Step 2:** Run `npm test`. Expected: FAIL.
+- [ ] **Step 3:** Implement `schema.js` (JSON schema + a hand-written validator, no extra dependency) and `rules.js`.
+- [ ] **Step 4:** Run `npm test`. Expected: PASS.
+- [ ] **Step 5:** Commit `feat: schema and rules layer`.
+
+### Task 3: Extraction service and endpoint
+
+**Files:**
+- Create: `server/extract.js`, `fixtures/demo-extraction.json`, `tests/extract.test.js`
+- Modify: `server/app.js` (add `POST /api/extract`)
+
+**Interfaces:**
+- Consumes: `EXTRACTION_TOOL`, `validateExtraction`, `groupPatients`, `parseSchedule`.
+- Produces: `extractDocuments(images: {mediaType:string, data:string(base64)}[], deps?: {client?}): Promise<{patients:Patient[], demo:boolean}>`. Endpoint body `{images:[{mediaType,data}]}`; 400 if zero images or any `mediaType` not in `image/jpeg|png|webp`; 422 `{error}` when the model output fails validation; 200 `{patients, demo}`.
+- `fixtures/demo-extraction.json` encodes the Section 4 answer key for Brunnhuber (new Sacubitril/Valsartan 24/26 1-0-1-0 and Empagliflozin 10 1-0-0-0; Apixaban 5→2.5 changed; Torasemid 10→20 changed; Ramipril and Metformin stopped; unchanged Amiodaron 200, Bisoprolol 2.5, Atorvastatin 40, Pantoprazol 20; Hyperkaliämie resolved→history; allergy iodinated contrast; follow-ups creatinine/potassium in 1 week and ICD evaluation ~01/2027) and Sedlmair (suspected complicated UTI and dehydration; CKD 2→3 low confidence "eGFR 35"; pacemaker 2021 handwritten; Rivaroxaban 20→15 from 18.11; Metformin paused since 17.11; Ibuprofen stopped; Cefpodoxim 200 1-0-1-0 temporary 7 days; free text: herbal prostate item, magnesium). Brunnhuber DOB 1946, Sedlmair 1952 (use fake full dates).
+
+- [ ] **Step 1: Write failing tests** with an injected fake `client` whose `messages.create` returns a `tool_use` block: (a) valid input → patients returned with `schedule` filled by `parseSchedule` from `scheduleRaw`; (b) tool input missing `patients` → throws error with `.status===422`; (c) response with no tool_use block → 422; (d) no `ANTHROPIC_API_KEY` and no injected client → returns fixture with `demo:true` (Brunnhuber and Sedlmair both present, not merged); (e) endpoint: empty `images` → 400, `mediaType:'application/pdf'` → 400.
+- [ ] **Step 2:** Run `npm test`. Expected: FAIL.
+- [ ] **Step 3:** Implement. System prompt must state: handwriting and strikethrough override print; crossed-out means stopped; never invent ICD codes (none are requested); copy 1-0-1-0 notation verbatim into `scheduleRaw`; "V.a./Verdacht"→suspected, "behoben"→resolved; bbox in 0-1 page-relative `[x,y,w,h]`; keep patients separate by name+DOB; unreadable → low confidence rather than guess. Force `tool_choice` to `record_extraction`. Use the model from `EXTRACT_MODEL`. Do not log image data or extracted text.
+- [ ] **Step 4:** Run `npm test`. Expected: PASS.
+- [ ] **Step 5:** Commit `feat: extraction service`.
+
+### Task 4: Safety flags
+
+**Files:**
+- Create: `server/flags.js`, `tests/flags.test.js`
+
+**Interfaces:**
+- Produces: `safetyFlags(patient: Patient): Flag[]` with `Flag = {id, severity:'check', message:string, itemIds:string[]}`. Rules: (1) allergy item present while a discharge-letter document contains the text "keine bekannt" in an `allergies` item or a freetext item noted as no-allergies → "Allergy conflict between documents, please check"; (2) Ramipril and Sacubitril/Valsartan both present with neither stopped → "Both present, please check"; (3) NSAID (Ibuprofen, Diclofenac, Naproxen) plus an anticoagulant (Apixaban, Rivaroxaban, Edoxaban, Dabigatran, Phenprocoumon) not stopped → "please check". Every message includes "please check" and none gives an instruction to treat.
+- Items for the allergy rule: the model records an explicit "no known allergies" statement as an allergy item with `text:'keine bekannt'` and the originating `documents[].type`.
+
+- [ ] **Step 1: Write failing tests:** Brunnhuber fixture yields the allergy-conflict flag and the Ramipril/Sacubitril flag when Ramipril isn't stopped, but not when it is; Sedlmair with Ibuprofen `stopped` and Rivaroxaban yields no NSAID flag; flipping Ibuprofen to `unchanged` yields one; every message matches `/please check/i` and none matches `/should (take|stop|start)/i`.
+- [ ] **Step 2:** Run `npm test`. Expected: FAIL.
+- [ ] **Step 3:** Implement. Name matching case-insensitive on `substance`.
+- [ ] **Step 4:** Run `npm test`. Expected: PASS.
+- [ ] **Step 5:** Commit `feat: safety flags`.
+
+### Task 5: FHIR mapper
+
+**Files:**
+- Create: `server/fhir.js`, `tests/fhir.test.js`
+
+**Interfaces:**
+- Consumes: Patient shape (Task 2).
+- Produces: `toFhirBundle(patient: Patient, confirmedIds: string[], meta: {scanId:string, confirmedAt:string}): Bundle` (a FHIR R4 `transaction` Bundle). Includes only items whose `id` is in `confirmedIds`. Mapping: Condition (`verificationStatus`: confirmed→`confirmed`, suspected→`provisional`, excluded→`refuted`, history→`confirmed`; `clinicalStatus`: `active`, or `resolved` when status resolved/history), MedicationStatement (`status`: stopped→`stopped`, paused→`on-hold`, temporary/new/changed/unchanged→`active`; dosage text from strength; `timing` per schedule slot; change `from→to` and status word in a `note`), AllergyIntolerance, one Provenance per bundle referencing every resource with `recorded: confirmedAt`, `entity.what` = `scanId` and source page in an extension. Patient resource built from name and dob and referenced by all others via urn:uuid ids.
+
+- [ ] **Step 1: Write failing tests:** suspected UTI → `verificationStatus` code `provisional` and `clinicalStatus` `active`; Hyperkaliämie (history/resolved) → `resolved`; Metformin stopped → `stopped`; Apixaban changed note contains `5 mg` and `2.5 mg`; with `confirmedIds` omitting Ramipril the bundle has no Ramipril resource; empty `confirmedIds` yields a bundle with only Patient (no clinical resources); Provenance lists every non-Patient resource.
+- [ ] **Step 2:** Run `npm test`. Expected: FAIL.
+- [ ] **Step 3:** Implement with plain objects (no FHIR library).
+- [ ] **Step 4:** Run `npm test`. Expected: PASS.
+- [ ] **Step 5:** Commit `feat: fhir mapper`.
+
+### Task 6: Encrypted relay and crypto helpers
+
+**Files:**
+- Create: `server/relay.js`, `public/crypto.js`, `tests/relay.test.js`, `tests/crypto.test.js`
+- Modify: `server/index.js` (attach relay to the HTTP/HTTPS server)
+
+**Interfaces:**
+- Produces from `relay.js`: `attachRelay(httpServer, opts?: {maxBytes?:number (default 2_000_000), ttlMs?:number (default 600_000)}): void`. Clients connect to `/relay?session=<id>&role=pc|phone`. Rules: `session` must be 16-64 chars `[A-Za-z0-9_-]`, else close 4400; a second peer with the same role closes 4409; text frames are forwarded verbatim to the other role; if the other role is absent, phone frames are buffered (max 1 frame) until the PC connects and sent once; when either side closes or the TTL expires the session is deleted; frames above `maxBytes` close 1009; relay never parses or logs frame content.
+- Produces from `crypto.js` (browser + Node, uses `globalThis.crypto`): `generateKey(): Promise<string>` (base64url of 32 raw bytes), `encryptJson(keyB64u: string, obj: unknown): Promise<string>` (base64url of `iv(12) || ciphertext+tag`), `decryptJson(keyB64u: string, payload: string): Promise<unknown>` (throws on wrong key or tampering).
+
+- [ ] **Step 1: Write failing tests:** crypto round-trip returns the same object; wrong key rejects; flipping one byte of the payload rejects; two encryptions of the same object differ. Relay: phone frame reaches PC; phone connecting first has its frame delivered once the PC connects; a third `phone` peer is closed with 4409; unknown/short session id closes 4400; an oversized frame closes the socket; after the PC closes, the session is gone (reconnecting phone does not receive anything stale).
+- [ ] **Step 2:** Run `npm test`. Expected: FAIL.
+- [ ] **Step 3:** Implement using `ws` `WebSocketServer({noServer:true})` and the HTTP server `upgrade` event so it works under both HTTP and HTTPS.
+- [ ] **Step 4:** Run `npm test`. Expected: PASS.
+- [ ] **Step 5:** Commit `feat: encrypted relay`.
+
+### Task 7: Mock FHIR store
+
+**Files:**
+- Create: `server/mockFhir.js`, `tests/mockFhir.test.js`
+- Modify: `server/app.js`
+
+**Interfaces:**
+- Produces: `createMockFhir(): {router: express.Router, reset(): void}` mounted at `/mock-fhir`. `POST /mock-fhir` accepts a transaction Bundle, stores resources in memory keyed by resource type, assigns ids, returns the stored bundle with 200. `GET /mock-fhir/:type` returns a searchset Bundle of that type. `GET /mock-fhir/_dump` returns everything (used for before/after diff). `DELETE /mock-fhir` resets. Rejects bodies whose `resourceType` is not `Bundle` with 400.
+
+- [ ] **Step 1: Write failing tests:** post a bundle with one Condition → `GET /mock-fhir/Condition` returns it; `_dump` before and after differ; non-Bundle body → 400; `DELETE` empties it.
+- [ ] **Step 2:** Run `npm test`. Expected: FAIL.
+- [ ] **Step 3:** Implement and mount in `createApp`.
+- [ ] **Step 4:** Run `npm test`. Expected: PASS.
+- [ ] **Step 5:** Commit `feat: mock fhir store`.
+
+### Task 8: Phone page (capture, extract, review, send)
+
+**Files:**
+- Create: `public/phone.html`, `public/phone.js`, `public/style.css`, `public/review.js`, `tests/review.test.js`
+
+**Interfaces:**
+- Consumes: `POST /api/extract`, `public/crypto.js`, relay at `/relay?role=phone`.
+- Produces from `review.js` (pure, testable in Node): `formatItemText(kind: 'diagnosis'|'medication'|'allergy'|'followup'|'freetext', item: Item): string`, `initialSelection(patient: Patient): string[]` (ids of items pre-ticked: everything with `confidence >= 0.7`; lower-confidence items start unticked and are marked "low confidence"), `confirmedPayload(patients: Patient[], selected: Record<string,string[]>, flagsByPatient): {patients:Patient[], confirmedIds:Record<string,string[]>, flags:Flag[]}`.
+- Copy line formats (exact, placeholder until the other app's format is known): medication `Apixaban 2.5 mg, 1-0-1-0 (changed: 5 mg -> 2.5 mg)` (strength, schedule and change parts omitted when absent; for stopped/paused/temporary/new the status word is appended in parentheses, e.g. `Metformin (stopped)`); diagnosis `<text> (suspected)` / `(resolved)` / `(history)` / `(excluded)`, nothing appended for plain confirmed-active; allergy `Allergy: <text>`; follow-up `Follow-up: <text>`; free text `Note: <text>`.
+- `public/phone.js` also produces `copyText(text: string): Promise<boolean>`: tries `navigator.clipboard.writeText`, falls back to a hidden textarea plus `document.execCommand('copy')`, resolves false on failure so the UI shows "Copy failed, select and copy manually".
+- Page flow: read `s` (session) from the query and `k` (key) from `location.hash`; if missing, do not block: hide the send action and show a small note "Not paired with a PC. You can still copy items.". Step 1: choose or take photos (multiple, shown as thumbnails, resized client-side to max 2000px JPEG 0.85 via canvas). Step 2: "Read documents" calls extract and shows a spinner. Step 3: one card per patient (name, DOB), sections Diagnoses / Medications / Allergies / Follow-ups / Other; each item row has a tick box, a Copy button (shows "Copied" for 1.5 s), chips (suspected, resolved, new, changed 5→2.5 mg, stopped, paused, handwritten), a low-confidence marker, and a "show on scan" button that displays the page with the bbox drawn over it. Safety flags appear in a "Please check" box above the lists. Copying works at any time, even before confirming. No copy-section or copy-all for now. Step 4: "Confirm and send to PC" (path B, shown only with a valid session and key) encrypts `confirmedPayload` and sends it over the relay, then clears images, results and the key from memory and shows "Sent. Nothing is stored on this phone."
+
+- [ ] **Step 1: Write failing tests** for `review.js`: `formatItemText('medication', …)` for Apixaban 2.5 mg 1-0-1-0 changed from 5 mg equals `Apixaban 2.5 mg, 1-0-1-0 (changed: 5 mg -> 2.5 mg)`; a medication with only `substance` yields just the substance (no `undefined`, `null` or trailing comma); Metformin stopped yields `Metformin (stopped)`; a suspected diagnosis yields `<text> (suspected)`; items with confidence 0.95 are pre-ticked and 0.4 are not; `confirmedPayload` includes only selected ids and carries flags; a patient with nothing selected yields an empty id list (not undefined).
+- [ ] **Step 2:** Run `npm test`. Expected: FAIL.
+- [ ] **Step 3:** Implement `review.js`, then the page and styles (large touch targets, mobile-first, English UI with German source text left as-is).
+- [ ] **Step 4:** Run `npm test`. Expected: PASS. Manually open `/phone.html` with no session (the "Not paired" note shows and copy still works) and `/phone.html?s=test#k=test` (no console errors).
+- [ ] **Step 5:** Commit `feat: phone page`.
+
+### Task 9: PC page, HTTPS, end-to-end check
+
+**Files:**
+- Create: `public/pc.html`, `public/pc.js`, `scripts/gen-cert.sh`, `tests/e2e.test.js`, `README.md`
+- Modify: `server/index.js` (HTTPS when `certs/key.pem` and `certs/cert.pem` exist, `PUBLIC_URL` env override for the QR link host)
+- Add endpoint in `server/app.js`: `GET /api/qr?text=<url>` → PNG via `qrcode`; text must start with `http`, else 400.
+
+**Interfaces:**
+- Consumes: `generateKey`, `decryptJson`, relay (`role=pc`), `toFhirBundle`, `/mock-fhir`.
+- Page flow: on load generate a session id (24 random chars) and key, show a QR for `<PUBLIC_URL>/phone.html?s=<id>#k=<key>` and a "Waiting for phone" status. On a relay message: decrypt; on failure show "Could not decrypt, please rescan" and write nothing. On success show per patient the confirmed lists, the flags, and a before/after panel (record from `/mock-fhir/_dump` before, and what the bundle would add). A "Write to record" button builds one bundle per patient via `toFhirBundle(patient, confirmedIds[patient.id], {scanId, confirmedAt})`, POSTs to `/mock-fhir`, then refreshes the "after" panel. A "New scan" button rotates session and key.
+- `gen-cert.sh`: `openssl req -x509` self-signed cert for `localhost` plus the LAN IP into `certs/`.
+- `README.md`: the two hand-off paths (copy into the hospital's sync app vs the PC page for hospitals without it), the Universal Clipboard caveat, run steps (`npm start`, demo mode vs `ANTHROPIC_API_KEY`, HTTPS cert for iPhone, `PUBLIC_URL`), the privacy caveat (real patient data needs an EU zero-retention deployment and DPO approval; this demo is for fake data only), and the not-implemented stretch list.
+
+- [ ] **Step 1: Write failing e2e test** `tests/e2e.test.js` (demo mode): start the server; open a PC ws and a phone ws on one session; generate a key; POST `/api/extract` with one dummy 1x1 JPEG; take the two demo patients, build `confirmedPayload` selecting all items, encrypt, send via phone ws; PC ws receives, decrypts; POST each `toFhirBundle` to `/mock-fhir`; `GET /mock-fhir/MedicationStatement` contains Apixaban with a note containing `2.5 mg`; `GET /mock-fhir/Condition` contains the Hyperkaliämie condition as `resolved`. A second case sends with the wrong key and asserts decrypt rejects and `_dump` stays empty. `GET /api/qr?text=javascript:alert(1)` → 400.
+- [ ] **Step 2:** Run `npm test`. Expected: FAIL.
+- [ ] **Step 3:** Implement the PC page, QR endpoint, HTTPS startup and `gen-cert.sh`; write `README.md`.
+- [ ] **Step 4:** Run `npm test`. Expected: all tests PASS.
+- [ ] **Step 5:** Run `npm start`, open `https://localhost:3000/pc.html` (after `scripts/gen-cert.sh`), open the printed phone URL in a second tab, run the demo-mode flow end to end, and confirm the PC shows both patients unmerged, the allergy-conflict flag, and the before/after diff after "Write to record". Report anything that does not work rather than claiming success.
+- [ ] **Step 6:** Commit `feat: pc page, https, e2e`.
+
+---
+
+## Self-Review
+
+- **Coverage:** capture (T8), extraction with schema (T3), rules layer for schedules/status/grouping (T2), safety flags (T4), doctor review with source highlight and confidence (T8), QR-paired E2E relay (T6, T9), FHIR export with Provenance and before/after (T5, T7, T9). Stretch items are listed as out of scope.
+- **Types:** `Patient`, `Item`, `Flag`, `confirmedPayload`, `toFhirBundle(patient, confirmedIds, meta)` and `encryptJson/decryptJson` are defined once (T2, T4, T5, T6, T8) and reused with the same names in T9.
+- **Known gaps:** the extraction quality against the real 8 pages is untested because the sample pages are not in the repo (add them under `samples/` and compare to the Section 4 answer key before the pitch); no automated image cleanup; `PUBLIC_URL` must be set to the LAN address for a real phone.
