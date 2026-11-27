@@ -46,14 +46,20 @@ export function safetyFlags(patient) {
     });
   }
 
-  for (const m of meds) {
-    for (const c of m.reconcile?.conflicts ?? []) {
-      flags.push({
-        id: `medication-conflict-${m.id}`,
-        severity: 'check',
-        message: `${m.substance}: the ${c.otherDoc} lists ${c.otherSummary}, but the ${c.currentDoc} says ${c.currentSummary}. The ${c.currentDoc} is shown as current, please check.`,
-        itemIds: [m.id, c.otherId],
-      });
+  const conflictSources = [
+    ['medication-conflict', meds, (m) => m.substance],
+    ['diagnosis-conflict', patient.diagnoses ?? [], (d) => String(d.text ?? '').slice(0, 60)],
+  ];
+  for (const [idPrefix, items, label] of conflictSources) {
+    for (const item of items) {
+      for (const c of item.reconcile?.conflicts ?? []) {
+        flags.push({
+          id: `${idPrefix}-${item.id}`,
+          severity: 'check',
+          message: `${label(item)}: the ${c.otherDoc} lists ${c.otherSummary}, but the ${c.currentDoc} says ${c.currentSummary}. The ${c.currentDoc} is shown as current, please check.`,
+          itemIds: [item.id, c.otherId],
+        });
+      }
     }
   }
 

@@ -1,0 +1,1735 @@
+[
+  {
+    "name": "Renate Kowalski",
+    "dob": "1959-11-19",
+    "documents": [
+      {
+        "type": "Vorläufiger Entlassbrief",
+        "date": "2026-09-02",
+        "page": 1
+      },
+      {
+        "type": "Vorläufiger Entlassbrief – Entlassmedikation und Empfehlungen",
+        "date": "2026-09-02",
+        "page": 2
+      },
+      {
+        "type": "Endgültiger Entlassbrief – ersetzt den vorläufigen Entlassbrief",
+        "date": "2026-09-18",
+        "page": 3
+      },
+      {
+        "type": "Entlassbrief",
+        "date": "2026-09-18",
+        "page": 4
+      },
+      {
+        "type": "Therapiebericht – Beginn der adjuvanten Chemotherapie",
+        "date": "2026-10-08",
+        "page": 5
+      },
+      {
+        "type": "Entlassungsbericht",
+        "date": "2026-11-24",
+        "page": 6
+      },
+      {
+        "type": "Entlassungsbericht",
+        "date": "2026-11-24",
+        "page": 7
+      }
+    ],
+    "diagnoses": [
+      {
+        "id": "d1",
+        "text": "Adenokarzinom des Colon ascendens, pT3 pN1a (1/24) cM0, L0 V0 Pn0, G2, R0 – mikrosatellitenstabil (MSS) – UICC-Stadium IIIB (ED 08/2026)",
+        "source": {
+          "page": 3,
+          "bbox": [
+            0.078,
+            0.475,
+            0.824,
+            0.035
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "certainty": "confirmed",
+        "status": "active",
+        "change": null
+      },
+      {
+        "id": "d2",
+        "text": "Eisenmangelanämie – Z.n. i.v. Eisensubstitution am 25.08.2026 (Hb bei Entlassung 10,4 g/dl)",
+        "source": {
+          "page": 3,
+          "bbox": [
+            0.073,
+            0.55,
+            0.723,
+            0.019
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "certainty": "confirmed",
+        "status": "active",
+        "change": null
+      },
+      {
+        "id": "d3",
+        "text": "Hypothyreose nach Strumektomie (2008)",
+        "source": {
+          "page": 3,
+          "bbox": [
+            0.073,
+            0.569,
+            0.34,
+            0.017
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "certainty": "confirmed",
+        "status": "active",
+        "change": null
+      },
+      {
+        "id": "d4",
+        "text": "Arterielle Hypertonie",
+        "source": {
+          "page": 3,
+          "bbox": [
+            0.071,
+            0.589,
+            0.185,
+            0.016
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "certainty": "confirmed",
+        "status": "active",
+        "change": null
+      },
+      {
+        "id": "d5",
+        "text": "Rezidivierende depressive Störung, gegenwärtig remittiert",
+        "source": {
+          "page": 3,
+          "bbox": [
+            0.07,
+            0.607,
+            0.47,
+            0.017
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "certainty": "confirmed",
+        "status": "active",
+        "change": null
+      },
+      {
+        "id": "d6",
+        "text": "Z.n. TIA 2021",
+        "source": {
+          "page": 3,
+          "bbox": [
+            0.07,
+            0.627,
+            0.13,
+            0.016
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "certainty": "history",
+        "status": "history",
+        "change": null
+      },
+      {
+        "id": "d1-2",
+        "text": "Adenokarzinom des Colon ascendens pT3 pN1a (1/24) cM0 G2 R0, MSS, UICC IIIB, ED 08/2026",
+        "source": {
+          "page": 5,
+          "bbox": [
+            0.117,
+            0.302,
+            0.664,
+            0.028
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "certainty": "confirmed",
+        "status": "active",
+        "change": null
+      },
+      {
+        "id": "d2-2",
+        "text": "Z.n. laparoskopischer Hemikolektomie rechts am 26.08.2026",
+        "source": {
+          "page": 5,
+          "bbox": [
+            0.133,
+            0.319,
+            0.379,
+            0.023
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "certainty": "history",
+        "status": "history",
+        "change": null
+      },
+      {
+        "id": "d3-2",
+        "text": "Hypothyreose nach Strumektomie",
+        "source": {
+          "page": 5,
+          "bbox": null,
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "certainty": "confirmed",
+        "status": "active",
+        "change": null
+      },
+      {
+        "id": "d4-2",
+        "text": "Arterielle Hypertonie",
+        "source": {
+          "page": 5,
+          "bbox": null,
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "certainty": "confirmed",
+        "status": "active",
+        "change": null
+      },
+      {
+        "id": "d5-2",
+        "text": "Rezidivierende depressive Störung (remittiert)",
+        "source": {
+          "page": 5,
+          "bbox": null,
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "certainty": "confirmed",
+        "status": "resolved",
+        "change": null
+      },
+      {
+        "id": "d6-2",
+        "text": "Z.n. TIA 2021",
+        "source": {
+          "page": 5,
+          "bbox": null,
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "certainty": "history",
+        "status": "history",
+        "change": null
+      },
+      {
+        "id": "d7",
+        "text": "Chemotherapie-assoziierte Diarrhö CTCAE Grad 3 unter Capecitabin (CAPOX, Zyklus 3, Tag 4)",
+        "source": {
+          "page": 6,
+          "bbox": [
+            0.074,
+            0.421,
+            0.747,
+            0.023
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "certainty": "confirmed",
+        "status": "active",
+        "change": null
+      },
+      {
+        "id": "d8",
+        "text": "Exsikkose mit akutem Nierenversagen (AKIN 1) – Kreatinin max. 1,6 mg/dl, bei Entlassung 0,9 mg/dl",
+        "source": {
+          "page": 6,
+          "bbox": [
+            0.073,
+            0.441,
+            0.787,
+            0.023
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "certainty": "confirmed",
+        "status": "active",
+        "change": null
+      },
+      {
+        "id": "d9",
+        "text": "Hypokaliämie (K⁺ 2,9 mmol/l)",
+        "source": {
+          "page": 6,
+          "bbox": [
+            0.072,
+            0.458,
+            0.265,
+            0.021
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "certainty": "confirmed",
+        "status": "active",
+        "change": null
+      },
+      {
+        "id": "d10",
+        "text": "Hand-Fuß-Syndrom Grad 1",
+        "source": {
+          "page": 6,
+          "bbox": [
+            0.071,
+            0.479,
+            0.271,
+            0.018
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "certainty": "confirmed",
+        "status": "active",
+        "change": null
+      },
+      {
+        "id": "d11",
+        "text": "Arzneimittelexanthem nach Metamizol (21.11.2026)",
+        "source": {
+          "page": 6,
+          "bbox": [
+            0.072,
+            0.497,
+            0.427,
+            0.019
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "certainty": "confirmed",
+        "status": "active",
+        "change": null
+      },
+      {
+        "id": "d1-3",
+        "text": "Generalisiertes makulopapulöses Exanthem nach Gabe von Metamizol am 21.11., rückläufig",
+        "source": {
+          "page": 7,
+          "bbox": [
+            0.11,
+            0.077,
+            0.78,
+            0.035
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "certainty": "confirmed",
+        "status": "active",
+        "change": null
+      },
+      {
+        "id": "d2-3",
+        "text": "Hypotonie (RR 95/60 mmHg)",
+        "source": {
+          "page": 7,
+          "bbox": [
+            0.11,
+            0.094,
+            0.78,
+            0.036
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "certainty": "confirmed",
+        "status": "active",
+        "change": null
+      },
+      {
+        "id": "d3-3",
+        "text": "Akutes Nierenversagen",
+        "source": {
+          "page": 7,
+          "bbox": [
+            0.22,
+            0.109,
+            0.22,
+            0.019
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "certainty": "confirmed",
+        "status": "active",
+        "change": null
+      },
+      {
+        "id": "d4-3",
+        "text": "Hand-Fuß-Syndrom Grad 1 an den Fingerkuppen ohne Funktionseinschränkung",
+        "source": {
+          "page": 7,
+          "bbox": [
+            0.23,
+            0.141,
+            0.61,
+            0.023
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "certainty": "confirmed",
+        "status": "active",
+        "change": null
+      }
+    ],
+    "medications": [
+      {
+        "id": "m1",
+        "text": "Enoxaparin (Clexane®) 40 mg s.c., 0 – 0 – 1 – 0, bis einschl. 23.09.2026 (4 Wochen postoperativ)",
+        "source": {
+          "page": 2,
+          "bbox": [
+            0.078,
+            0.129,
+            0.856,
+            0.04
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Enoxaparin",
+        "strength": "40 mg s.c.",
+        "scheduleRaw": "0 – 0 – 1 – 0",
+        "status": "temporary",
+        "change": null,
+        "note": "bis einschl. 23.09.2026 (4 Wochen postoperativ)",
+        "schedule": {
+          "morning": 0,
+          "noon": 0,
+          "evening": 1,
+          "night": 0
+        }
+      },
+      {
+        "id": "m2",
+        "text": "Metamizol 500 mg, bis 4x 1 Tbl./Tag, bei Bedarf (Schmerzen)",
+        "source": {
+          "page": 2,
+          "bbox": [
+            0.075,
+            0.166,
+            0.861,
+            0.028
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Metamizol",
+        "strength": "500 mg",
+        "scheduleRaw": "bis 4x 1 Tbl./Tag",
+        "status": "unchanged",
+        "change": null,
+        "note": "bei Bedarf (Schmerzen)",
+        "schedule": null
+      },
+      {
+        "id": "m3",
+        "text": "Pantoprazol 20 mg, 1 – 0 – 0 – 0, solange Analgetika eingenommen werden",
+        "source": {
+          "page": 2,
+          "bbox": [
+            0.073,
+            0.189,
+            0.864,
+            0.029
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Pantoprazol",
+        "strength": "20 mg",
+        "scheduleRaw": "1 – 0 – 0 – 0",
+        "status": "temporary",
+        "change": null,
+        "note": "solange Analgetika eingenommen werden",
+        "schedule": {
+          "morning": 1,
+          "noon": 0,
+          "evening": 0,
+          "night": 0
+        }
+      },
+      {
+        "id": "m4",
+        "text": "L-Thyroxin 100 µg, 1 – 0 – 0 – 0, nüchtern, unverändert",
+        "source": {
+          "page": 2,
+          "bbox": [
+            0.073,
+            0.213,
+            0.865,
+            0.029
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "L-Thyroxin",
+        "strength": "100 µg",
+        "scheduleRaw": "1 – 0 – 0 – 0",
+        "status": "unchanged",
+        "change": null,
+        "note": "nüchtern, unverändert",
+        "schedule": {
+          "morning": 1,
+          "noon": 0,
+          "evening": 0,
+          "night": 0
+        }
+      },
+      {
+        "id": "m5",
+        "text": "Candesartan 8 mg, 1 – 0 – 0 – 0, unverändert",
+        "source": {
+          "page": 2,
+          "bbox": [
+            0.072,
+            0.237,
+            0.868,
+            0.029
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Candesartan",
+        "strength": "8 mg",
+        "scheduleRaw": "1 – 0 – 0 – 0",
+        "status": "unchanged",
+        "change": null,
+        "note": "unverändert",
+        "schedule": {
+          "morning": 1,
+          "noon": 0,
+          "evening": 0,
+          "night": 0
+        }
+      },
+      {
+        "id": "m6",
+        "text": "Escitalopram 10 mg, 1 – 0 – 0 – 0, unverändert",
+        "source": {
+          "page": 2,
+          "bbox": [
+            0.07,
+            0.261,
+            0.871,
+            0.028
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Escitalopram",
+        "strength": "10 mg",
+        "scheduleRaw": "1 – 0 – 0 – 0",
+        "status": "unchanged",
+        "change": null,
+        "note": "unverändert",
+        "schedule": {
+          "morning": 1,
+          "noon": 0,
+          "evening": 0,
+          "night": 0
+        }
+      },
+      {
+        "id": "m7",
+        "text": "ASS 100 mg, pausiert, Wiederbeginn ab 09.09.2026",
+        "source": {
+          "page": 2,
+          "bbox": [
+            0.069,
+            0.285,
+            0.875,
+            0.028
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "ASS",
+        "strength": "100 mg",
+        "scheduleRaw": null,
+        "status": "paused",
+        "change": null,
+        "note": "Wiederbeginn ab 09.09.2026",
+        "schedule": null
+      },
+      {
+        "id": "m1-2",
+        "text": "Enoxaparin (Clexane®)",
+        "source": {
+          "page": 4,
+          "bbox": [
+            0.064,
+            0.167,
+            0.914,
+            0.041
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Enoxaparin",
+        "strength": "40 mg s.c.",
+        "scheduleRaw": "0 – 0 – 1 – 0",
+        "status": "temporary",
+        "change": null,
+        "note": "bis einschl. 23.09.2026 (4 Wochen postoperativ)",
+        "schedule": {
+          "morning": 0,
+          "noon": 0,
+          "evening": 1,
+          "night": 0
+        }
+      },
+      {
+        "id": "m2-2",
+        "text": "Metamizol",
+        "source": {
+          "page": 4,
+          "bbox": [
+            0.061,
+            0.208,
+            0.919,
+            0.027
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Metamizol",
+        "strength": "500 mg",
+        "scheduleRaw": "bis 4x 1 Tbl./Tag",
+        "status": "unchanged",
+        "change": null,
+        "note": "bei Bedarf (Schmerzen)",
+        "schedule": null
+      },
+      {
+        "id": "m3-2",
+        "text": "Pantoprazol",
+        "source": {
+          "page": 4,
+          "bbox": [
+            0.06,
+            0.234,
+            0.922,
+            0.025
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Pantoprazol",
+        "strength": "20 mg",
+        "scheduleRaw": "1 – 0 – 0 – 0",
+        "status": "temporary",
+        "change": null,
+        "note": "solange Analgetika eingenommen werden",
+        "schedule": {
+          "morning": 1,
+          "noon": 0,
+          "evening": 0,
+          "night": 0
+        }
+      },
+      {
+        "id": "m4-2",
+        "text": "L-Thyroxin",
+        "source": {
+          "page": 4,
+          "bbox": [
+            0.059,
+            0.259,
+            0.926,
+            0.026
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "L-Thyroxin",
+        "strength": "100 µg",
+        "scheduleRaw": "1 – 0 – 0 – 0",
+        "status": "unchanged",
+        "change": null,
+        "note": "nüchtern, unverändert",
+        "schedule": {
+          "morning": 1,
+          "noon": 0,
+          "evening": 0,
+          "night": 0
+        }
+      },
+      {
+        "id": "m5-2",
+        "text": "Candesartan",
+        "source": {
+          "page": 4,
+          "bbox": [
+            0.057,
+            0.286,
+            0.929,
+            0.026
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Candesartan",
+        "strength": "16 mg",
+        "scheduleRaw": "1 – 0 – 0 – 0",
+        "status": "unchanged",
+        "change": null,
+        "note": "Im vorläufigen Entlassbrief vom 02.09.2026 irrtümlich mit 8 mg angegeben. Die korrekte, unveränderte Dosis beträgt 16 mg 1-0-0.",
+        "schedule": {
+          "morning": 1,
+          "noon": 0,
+          "evening": 0,
+          "night": 0
+        }
+      },
+      {
+        "id": "m6-2",
+        "text": "Escitalopram",
+        "source": {
+          "page": 4,
+          "bbox": [
+            0.055,
+            0.311,
+            0.934,
+            0.026
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Escitalopram",
+        "strength": "10 mg",
+        "scheduleRaw": "1 – 0 – 0 – 0",
+        "status": "unchanged",
+        "change": null,
+        "note": null,
+        "schedule": {
+          "morning": 1,
+          "noon": 0,
+          "evening": 0,
+          "night": 0
+        }
+      },
+      {
+        "id": "m7-2",
+        "text": "ASS",
+        "source": {
+          "page": 4,
+          "bbox": [
+            0.054,
+            0.336,
+            0.936,
+            0.026
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "ASS",
+        "strength": "100 mg",
+        "scheduleRaw": null,
+        "status": "paused",
+        "change": null,
+        "note": "Wiederbeginn ab 09.09.2026",
+        "schedule": null
+      },
+      {
+        "id": "m8",
+        "text": "Oxaliplatin",
+        "source": {
+          "page": 5,
+          "bbox": [
+            0.119,
+            0.45,
+            0.55,
+            0.022
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Oxaliplatin",
+        "strength": null,
+        "scheduleRaw": "an Tag 1",
+        "status": "temporary",
+        "change": null,
+        "note": "130 mg/m² = 230 mg i.v. über 2 h (Gabe in unserer Praxis); CAPOX, Zyklusdauer 21 Tage, geplant 4 Zyklen.",
+        "schedule": null
+      },
+      {
+        "id": "m9",
+        "text": "Capecitabin",
+        "source": {
+          "page": 5,
+          "bbox": [
+            0.117,
+            0.464,
+            0.782,
+            0.052
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Capecitabin",
+        "strength": "500 mg und 150 mg",
+        "scheduleRaw": "1.800 mg morgens und 1.800 mg abends",
+        "status": "temporary",
+        "change": null,
+        "note": "1.000 mg/m² zweimal täglich; je 3 Tbl. à 500 mg + 2 Tbl. à 150 mg an Tag 1–14, Tag 15–21 Pause. Einnahme innerhalb von 30 Minuten nach dem Frühstück bzw. Abendessen.",
+        "schedule": null
+      },
+      {
+        "id": "m10",
+        "text": "Dexamethason",
+        "source": {
+          "page": 5,
+          "bbox": [
+            0.095,
+            0.646,
+            0.415,
+            0.019
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Dexamethason",
+        "strength": "4 mg",
+        "scheduleRaw": "1-0-0",
+        "status": "temporary",
+        "change": null,
+        "note": "an Tag 2 und 3 jedes Zyklus",
+        "schedule": {
+          "morning": 1,
+          "noon": 0,
+          "evening": 0,
+          "night": 0
+        }
+      },
+      {
+        "id": "m11",
+        "text": "Metoclopramid",
+        "source": {
+          "page": 5,
+          "bbox": [
+            0.095,
+            0.662,
+            0.472,
+            0.019
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Metoclopramid",
+        "strength": "10 mg",
+        "scheduleRaw": "max. 3x täglich",
+        "status": "temporary",
+        "change": null,
+        "note": "bei Übelkeit, max. 5 Tage",
+        "schedule": null
+      },
+      {
+        "id": "m12",
+        "text": "Loperamid",
+        "source": {
+          "page": 5,
+          "bbox": [
+            0.094,
+            0.678,
+            0.823,
+            0.024
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Loperamid",
+        "strength": "2 mg",
+        "scheduleRaw": "initial 2 Kapseln, dann 1 Kapsel nach jedem ungeformten Stuhl, max. 8 Kapseln/Tag",
+        "status": "unchanged",
+        "change": null,
+        "note": "bei Durchfall",
+        "schedule": null
+      },
+      {
+        "id": "m13",
+        "text": "L-Thyroxin",
+        "source": {
+          "page": 5,
+          "bbox": null,
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "L-Thyroxin",
+        "strength": "100 µg",
+        "scheduleRaw": "1-0-0",
+        "status": "unchanged",
+        "change": null,
+        "note": null,
+        "schedule": {
+          "morning": 1,
+          "noon": 0,
+          "evening": 0,
+          "night": 0
+        }
+      },
+      {
+        "id": "m14",
+        "text": "Candesartan",
+        "source": {
+          "page": 5,
+          "bbox": null,
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Candesartan",
+        "strength": "16 mg",
+        "scheduleRaw": "1-0-0",
+        "status": "unchanged",
+        "change": null,
+        "note": null,
+        "schedule": {
+          "morning": 1,
+          "noon": 0,
+          "evening": 0,
+          "night": 0
+        }
+      },
+      {
+        "id": "m15",
+        "text": "Escitalopram",
+        "source": {
+          "page": 5,
+          "bbox": null,
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Escitalopram",
+        "strength": "10 mg",
+        "scheduleRaw": "1-0-0",
+        "status": "unchanged",
+        "change": null,
+        "note": null,
+        "schedule": {
+          "morning": 1,
+          "noon": 0,
+          "evening": 0,
+          "night": 0
+        }
+      },
+      {
+        "id": "m16",
+        "text": "ASS",
+        "source": {
+          "page": 5,
+          "bbox": null,
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "ASS",
+        "strength": "100 mg",
+        "scheduleRaw": "1-0-0",
+        "status": "unchanged",
+        "change": null,
+        "note": null,
+        "schedule": {
+          "morning": 1,
+          "noon": 0,
+          "evening": 0,
+          "night": 0
+        }
+      },
+      {
+        "id": "m17",
+        "text": "Pantoprazol",
+        "source": {
+          "page": 5,
+          "bbox": null,
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Pantoprazol",
+        "strength": "20 mg",
+        "scheduleRaw": "1-0-0",
+        "status": "unchanged",
+        "change": null,
+        "note": null,
+        "schedule": {
+          "morning": 1,
+          "noon": 0,
+          "evening": 0,
+          "night": 0
+        }
+      },
+      {
+        "id": "m18",
+        "text": "Capecitabin wurde bei Aufnahme pausiert.",
+        "source": {
+          "page": 6,
+          "bbox": [
+            0.169,
+            0.645,
+            0.288,
+            0.021
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Capecitabin",
+        "strength": null,
+        "scheduleRaw": null,
+        "status": "paused",
+        "change": null,
+        "note": "Bei Aufnahme am 20.11.2026.",
+        "schedule": null
+      },
+      {
+        "id": "m1-3",
+        "text": "L-Thyroxin 100 µg",
+        "source": {
+          "page": 7,
+          "bbox": [
+            0.1,
+            0.259,
+            0.65,
+            0.02
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "L-Thyroxin",
+        "strength": "100 µg",
+        "scheduleRaw": "1 0 0 0",
+        "status": "unchanged",
+        "change": null,
+        "note": "nüchtern",
+        "schedule": null
+      },
+      {
+        "id": "m2-3",
+        "text": "Escitalopram 10 mg",
+        "source": {
+          "page": 7,
+          "bbox": [
+            0.1,
+            0.28,
+            0.61,
+            0.02
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Escitalopram",
+        "strength": "10 mg",
+        "scheduleRaw": "1 0 0 0",
+        "status": "unchanged",
+        "change": null,
+        "note": null,
+        "schedule": null
+      },
+      {
+        "id": "m3-3",
+        "text": "ASS 100 mg",
+        "source": {
+          "page": 7,
+          "bbox": [
+            0.1,
+            0.301,
+            0.61,
+            0.02
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "ASS",
+        "strength": "100 mg",
+        "scheduleRaw": "1 0 0 0",
+        "status": "unchanged",
+        "change": null,
+        "note": null,
+        "schedule": null
+      },
+      {
+        "id": "m4-3",
+        "text": "Pantoprazol 20 mg",
+        "source": {
+          "page": 7,
+          "bbox": [
+            0.1,
+            0.322,
+            0.61,
+            0.02
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Pantoprazol",
+        "strength": "20 mg",
+        "scheduleRaw": "1 0 0 0",
+        "status": "unchanged",
+        "change": null,
+        "note": null,
+        "schedule": null
+      },
+      {
+        "id": "m5-3",
+        "text": "Kaliumchlorid Brausetabl. 40 mmol",
+        "source": {
+          "page": 7,
+          "bbox": [
+            0.1,
+            0.343,
+            0.68,
+            0.02
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Kaliumchlorid",
+        "strength": "40 mmol",
+        "scheduleRaw": "1 0 0 0",
+        "status": "temporary",
+        "change": null,
+        "note": "bis einschl. 29.11.2026",
+        "schedule": null
+      },
+      {
+        "id": "m6-3",
+        "text": "Harnstoff-Creme 10 %",
+        "source": {
+          "page": 7,
+          "bbox": [
+            0.1,
+            0.365,
+            0.65,
+            0.02
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Harnstoff",
+        "strength": "10 %",
+        "scheduleRaw": "1 0 1 0",
+        "status": "unchanged",
+        "change": null,
+        "note": "Hände und Füße",
+        "schedule": null
+      },
+      {
+        "id": "m7-3",
+        "text": "Paracetamol 500 mg",
+        "source": {
+          "page": 7,
+          "bbox": [
+            0.1,
+            0.387,
+            0.68,
+            0.02
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Paracetamol",
+        "strength": "500 mg",
+        "scheduleRaw": "bis 4x 1 Tbl./Tag b.B.",
+        "status": "new",
+        "change": null,
+        "note": "statt Metamizol",
+        "schedule": null
+      },
+      {
+        "id": "m8-2",
+        "text": "Loperamid 2 mg",
+        "source": {
+          "page": 7,
+          "bbox": [
+            0.1,
+            0.408,
+            0.78,
+            0.02
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Loperamid",
+        "strength": "2 mg",
+        "scheduleRaw": "b.B. nach Schema",
+        "status": "unchanged",
+        "change": null,
+        "note": "wie bisher (onkologisches Schema)",
+        "schedule": null
+      },
+      {
+        "id": "m9-2",
+        "text": "Capecitabin pausiert",
+        "source": {
+          "page": 7,
+          "bbox": [
+            0.1,
+            0.429,
+            0.8,
+            0.036
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Capecitabin",
+        "strength": null,
+        "scheduleRaw": null,
+        "status": "paused",
+        "change": null,
+        "note": "Zyklus 3 wird nicht fortgesetzt. Fortsetzung mit Zyklus 4 (geplant 08.12.2026) in auf 75 % reduzierter Dosis; genaue Festlegung durch die onkologische Praxis.",
+        "schedule": null
+      },
+      {
+        "id": "m10-2",
+        "text": "Candesartan 16 mg pausiert",
+        "source": {
+          "page": 7,
+          "bbox": [
+            0.1,
+            0.468,
+            0.8,
+            0.033
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Candesartan",
+        "strength": "16 mg",
+        "scheduleRaw": null,
+        "status": "paused",
+        "change": null,
+        "note": "Pausiert bei Hypotonie und akutem Nierenversagen; Wiederbeginn bei RR syst. > 140 mmHg durch HA.",
+        "schedule": null
+      },
+      {
+        "id": "m11-2",
+        "text": "Metamizol abgesetzt",
+        "source": {
+          "page": 7,
+          "bbox": [
+            0.09,
+            0.507,
+            0.32,
+            0.021
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Metamizol",
+        "strength": null,
+        "scheduleRaw": null,
+        "status": "stopped",
+        "change": null,
+        "note": "Unverträglichkeit; durch Paracetamol ersetzt.",
+        "schedule": null
+      },
+      {
+        "id": "m12-2",
+        "text": "Dexamethason",
+        "source": {
+          "page": 7,
+          "bbox": [
+            0.09,
+            0.504,
+            0.84,
+            0.039
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Dexamethason",
+        "strength": null,
+        "scheduleRaw": null,
+        "status": "unchanged",
+        "change": null,
+        "note": "Weiterhin nur zyklusbezogen nach onkologischem Schema.",
+        "schedule": null
+      },
+      {
+        "id": "m13-2",
+        "text": "Metoclopramid",
+        "source": {
+          "page": 7,
+          "bbox": [
+            0.09,
+            0.504,
+            0.84,
+            0.039
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Metoclopramid",
+        "strength": null,
+        "scheduleRaw": null,
+        "status": "unchanged",
+        "change": null,
+        "note": "Weiterhin nur zyklusbezogen nach onkologischem Schema.",
+        "schedule": null
+      },
+      {
+        "id": "m14-2",
+        "text": "Enoxaparin 40 mg s.c. zur Thromboseprophylaxe, bei Entlassung beendet",
+        "source": {
+          "page": 7,
+          "bbox": [
+            0.11,
+            0.124,
+            0.79,
+            0.037
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Enoxaparin",
+        "strength": "40 mg",
+        "scheduleRaw": null,
+        "status": "stopped",
+        "change": null,
+        "note": "Thromboseprophylaxe während des Aufenthalts.",
+        "schedule": null
+      }
+    ],
+    "allergies": [
+      {
+        "id": "a1",
+        "text": "Pflaster (Kontaktdermatitis)",
+        "source": {
+          "page": 3,
+          "bbox": [
+            0.058,
+            0.681,
+            0.219,
+            0.016
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99
+      },
+      {
+        "id": "a1-2",
+        "text": "Pflaster (Kontaktdermatitis)",
+        "source": {
+          "page": 6,
+          "bbox": [
+            0.323,
+            0.578,
+            0.222,
+            0.02
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99
+      },
+      {
+        "id": "a2",
+        "text": "NEU: Metamizol (Exanthem 11/2026)",
+        "source": {
+          "page": 6,
+          "bbox": [
+            0.544,
+            0.578,
+            0.296,
+            0.02
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99
+      },
+      {
+        "id": "a1-3",
+        "text": "Metamizol-Unverträglichkeit: generalisiertes makulopapulöses Exanthem",
+        "source": {
+          "page": 7,
+          "bbox": [
+            0.11,
+            0.078,
+            0.78,
+            0.036
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99
+      }
+    ],
+    "followups": [
+      {
+        "id": "f1",
+        "text": "Entfernung der Hautklammern am 10. postoperativen Tag (05.09.2026) durch den Hausarzt",
+        "source": {
+          "page": 2,
+          "bbox": [
+            0.082,
+            0.341,
+            0.712,
+            0.018
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99
+      },
+      {
+        "id": "f2",
+        "text": "Wiedervorstellung bei Fieber, zunehmenden Bauchschmerzen oder Wundrötung",
+        "source": {
+          "page": 2,
+          "bbox": [
+            0.079,
+            0.393,
+            0.636,
+            0.018
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99
+      },
+      {
+        "id": "f3",
+        "text": "Interdisziplinäre Tumorkonferenz 16.09.2026: adjuvante Chemotherapie mit CAPOX für 3 Monate empfohlen",
+        "source": {
+          "page": 3,
+          "bbox": [
+            0.114,
+            0.53,
+            0.828,
+            0.019
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99
+      },
+      {
+        "id": "f1-2",
+        "text": "Vorstellung in der Onkologischen Schwerpunktpraxis Dr. med. B. Auer / Dr. med. S. Lechner zur Einleitung der adjuvanten Chemotherapie (Termin am 29.09.2026 vereinbart); die Portimplantation wird dort veranlasst.",
+        "source": {
+          "page": 4,
+          "bbox": [
+            0.066,
+            0.397,
+            0.912,
+            0.039
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99
+      },
+      {
+        "id": "f2-2",
+        "text": "Tumornachsorge gemäß S3-Leitlinie Kolorektales Karzinom (u.a. CEA alle 6 Monate, Koloskopie nach 1 Jahr)",
+        "source": {
+          "page": 4,
+          "bbox": [
+            0.065,
+            0.435,
+            0.916,
+            0.019
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99
+      },
+      {
+        "id": "f3-2",
+        "text": "CAPOX-Zyklusplan (Tag 1 / letzter Capecitabin-Tag): 1: 06.10.2026 (erfolgt) / 19.10.2026; 2: 27.10.2026 / 09.11.2026; 3: 17.11.2026 / 30.11.2026; 4: 08.12.2026 / 21.12.2026.",
+        "source": {
+          "page": 5,
+          "bbox": [
+            0.102,
+            0.52,
+            0.54,
+            0.106
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99
+      },
+      {
+        "id": "f4",
+        "text": "Bei mehr als 4 Stühlen täglich, Fieber oder Erbrechen bitte sofort die Praxis kontaktieren.",
+        "source": {
+          "page": 5,
+          "bbox": [
+            0.112,
+            0.693,
+            0.627,
+            0.025
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99
+      },
+      {
+        "id": "f1-3",
+        "text": "Kontrolle von Kalium und Kreatinin am 27.11.2026 beim Hausarzt.",
+        "source": {
+          "page": 7,
+          "bbox": [
+            0.09,
+            0.571,
+            0.52,
+            0.022
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99
+      },
+      {
+        "id": "f2-3",
+        "text": "Vorstellung in der onkologischen Praxis am 01.12.2026 zur Planung von Zyklus 4.",
+        "source": {
+          "page": 7,
+          "bbox": [
+            0.09,
+            0.568,
+            0.84,
+            0.041
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99
+      },
+      {
+        "id": "f3-3",
+        "text": "Bei erneuter Diarrhö > 4x täglich oder Fieber sofortige Wiedervorstellung.",
+        "source": {
+          "page": 7,
+          "bbox": [
+            0.33,
+            0.586,
+            0.59,
+            0.024
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99
+      }
+    ],
+    "freetext": [
+      {
+        "id": "t1",
+        "text": "Stationärer Aufenthalt vom 24.08.2026 bis 02.09.2026.",
+        "source": {
+          "page": 3,
+          "bbox": [
+            0.08,
+            0.357,
+            0.414,
+            0.018
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99
+      },
+      {
+        "id": "t2",
+        "text": "Vorläufiger Entlassbrief: Tumor des Colon ascendens – V.a. Kolonkarzinom. Koloskopie 12.08.2026 (auswärts): exulzerierender Tumor im Colon ascendens; Biopsie: tubulovillöses Adenom mit hochgradiger intraepithelialer Neoplasie, Karzinom nicht sicher auszuschließen. Staging-CT Thorax/Abdomen 18.08.2026: kein Anhalt für Fernmetastasen; CEA 4,8 ng/ml.",
+        "source": {
+          "page": 1,
+          "bbox": [
+            0.076,
+            0.481,
+            0.805,
+            0.072
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99
+      },
+      {
+        "id": "t3",
+        "text": "Eisenmangelanämie (Hb 9,1 g/dl, Ferritin 8 µg/l) – i.v. Eisensubstitution (Eisencarboxymaltose 1.000 mg) am 25.08.2026.",
+        "source": {
+          "page": 1,
+          "bbox": [
+            0.072,
+            0.573,
+            0.822,
+            0.034
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99
+      },
+      {
+        "id": "t4",
+        "text": "26.08.2026: Laparoskopische Hemikolektomie rechts mit Ileotransversostomie (Seit-zu-Seit, Stapler).",
+        "source": {
+          "page": 1,
+          "bbox": [
+            0.057,
+            0.772,
+            0.763,
+            0.019
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99
+      },
+      {
+        "id": "t5",
+        "text": "Komplikationsloser postoperativer Verlauf. Kostaufbau ab dem 1. postoperativen Tag, regelrechte Darmtätigkeit ab dem 3. Tag, reizlose Wundverhältnisse. ASS 100 wurde 7 Tage präoperativ pausiert; ein Wiederbeginn soll bei unauffälligem Verlauf ab dem 09.09.2026 erfolgen. Thromboseprophylaxe mit Enoxaparin für insgesamt 4 Wochen postoperativ.",
+        "source": {
+          "page": 1,
+          "bbox": [
+            0.055,
+            0.824,
+            0.891,
+            0.071
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99
+      },
+      {
+        "id": "t6",
+        "text": "Histologie (Institut für Pathologie, 09.09.2026): Mäßig differenziertes Adenokarzinom (G2) des Colon ascendens mit Infiltration der Subserosa (pT3), Metastase in 1 von 24 regionären Lymphknoten (pN1a), keine Lymph- oder Veneninvasion (L0, V0), keine Perineuralscheideninfiltration (Pn0), Resektionsränder tumorfrei (R0). Immunhistochemisch erhaltene Expression der Mismatch-Repair-Proteine (pMMR/MSS).",
+        "source": {
+          "page": 3,
+          "bbox": [
+            0.053,
+            0.71,
+            0.898,
+            0.096
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99
+      },
+      {
+        "id": "t7",
+        "text": "Komplikationsloser postoperativer Verlauf nach laparoskopischer Hemikolektomie rechts am 26.08.2026, Entlassung am 02.09.2026 in gutem Allgemeinzustand.",
+        "source": {
+          "page": 3,
+          "bbox": [
+            0.05,
+            0.842,
+            0.906,
+            0.037
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99
+      },
+      {
+        "id": "t1-2",
+        "text": "Entlassmedikation bei Entlassung am 02.09.2026.",
+        "source": {
+          "page": 4,
+          "bbox": [
+            0.063,
+            0.115,
+            0.45,
+            0.019
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99
+      },
+      {
+        "id": "t2-2",
+        "text": "Portimplantation über die V. subclavia rechts am 01.10.2026.",
+        "source": {
+          "page": 5,
+          "bbox": [
+            0.113,
+            0.345,
+            0.413,
+            0.022
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99
+      },
+      {
+        "id": "t3-2",
+        "text": "DPYD-Genotypisierung: keine relevanten Varianten nachweisbar.",
+        "source": {
+          "page": 5,
+          "bbox": [
+            0.113,
+            0.36,
+            0.448,
+            0.022
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99
+      },
+      {
+        "id": "t4-2",
+        "text": "Adjuvante Chemotherapie nach dem CAPOX-Schema seit 06.10.2026; geplant 4 Zyklen (3 Monate) mit je 21 Tagen. Körperoberfläche 1,77 m² (165 cm, 68 kg). Zyklus 1 wurde am 06.10.2026 komplikationslos verabreicht.",
+        "source": {
+          "page": 5,
+          "bbox": null,
+          "handwritten": false
+        },
+        "confidence": 0.99
+      },
+      {
+        "id": "t5-2",
+        "text": "Harnstoffhaltige Creme (10 %) 2x täglich an Händen und Füßen (Prophylaxe Hand-Fuß-Syndrom).",
+        "source": {
+          "page": 5,
+          "bbox": [
+            0.093,
+            0.711,
+            0.701,
+            0.023
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99
+      },
+      {
+        "id": "t6-2",
+        "text": "Kälteempfindlichkeit unter Oxaliplatin: In den Tagen nach der Infusion keine kalten Getränke und Speisen.",
+        "source": {
+          "page": 5,
+          "bbox": [
+            0.092,
+            0.727,
+            0.754,
+            0.025
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99
+      },
+      {
+        "id": "t7-2",
+        "text": "Stationäre Behandlung vom 20.11.2026 bis 24.11.2026. Aufnahme an Tag 4 des 3. CAPOX-Zyklus mit wässrigen Diarrhöen bis 9x täglich seit dem Vortag. Clostridioides-difficile-Toxin und Stuhlkulturen waren negativ. Unter intravenöser Flüssigkeitstherapie, Kaliumsubstitution und Loperamid rasche Besserung; bei Entlassung 1–2 geformte Stühle täglich.",
+        "source": {
+          "page": 6,
+          "bbox": null,
+          "handwritten": false
+        },
+        "confidence": 0.99
+      }
+    ],
+    "id": "p1"
+  }
+]

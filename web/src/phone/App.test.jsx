@@ -93,6 +93,25 @@ describe('reconciliation across documents', () => {
     expect(copyText.mock.calls.at(-1)[0]).toMatch(/Apixaban 5 mg/);
   });
 
+  it('also collapses repeated diagnoses and outdated follow-ups from older documents', async () => {
+    extract.mockReset();
+    const [b] = patients();
+    const item = (id, text, page) => ({ id, text, source: { page, bbox: null, handwritten: false }, confidence: 0.9 });
+    // fixture documents: discharge letter 2026-10-30 (page 1), ER form 2026-10-28 (page 3), plan 2026-11-03 (page 4)
+    b.diagnoses.push({ ...item('dx-old', 'Hyperkaliämie, bekannt', 3), certainty: 'confirmed', status: 'active', change: null });
+    b.followups.push(item('fu-old', 'Kontrolle von Kreatinin und Kalium in 1 Woche', 3));
+    extract.mockResolvedValue({ patients: [b], provider: 'azure' });
+    render(<App />);
+    await addFiles(1);
+    fireEvent.click(screen.getByRole('button', { name: /read documents/i }));
+    await screen.findByRole('heading', { name: 'Walter Brunnhuber' });
+    const card = within(screen.getByRole('region', { name: 'Walter Brunnhuber' }));
+    const lists = card.getAllByText(/earlier or outdated entries \(1\)/i);
+    expect(lists.length).toBe(2); // one under Diagnoses, one under Follow-ups
+    expect(within(lists[0].closest('details')).getByLabelText('Hyperkaliämie, bekannt').checked).toBe(false);
+    expect(within(lists[1].closest('details')).getByLabelText('Kontrolle von Kreatinin und Kalium in 1 Woche').checked).toBe(false);
+  });
+
   it('shows no earlier-entries list when nothing is outdated', async () => {
     extract.mockReset();
     extract.mockResolvedValue({ patients: [patients()[0]], provider: 'azure' });

@@ -230,3 +230,254 @@ test('real model output for the Brunnhuber stack (7 pages, 3 batches) reconciles
   }
   assert.equal(safetyFlags(p).some((f) => f.id === 'ramipril-sacubitril'), false);
 });
+
+import { conditionKey, followupTopics, dueDate } from '../shared/reconcile.js';
+
+// ---------- diagnoses ----------
+const dxItem = (id, text, page, o = {}) => ({ id, text, certainty: o.certainty ?? 'confirmed', status: o.status ?? 'active', change: null, source: src(page), confidence: 0.9 });
+const fuItem = (id, text, page) => ({ id, text, source: src(page), confidence: 0.9 });
+const full = (docs, { dxs = [], fus = [], meds = [] } = {}) => ({ ...patient(docs, meds), diagnoses: dxs, followups: fus });
+const dxById = (p, id) => p.diagnoses.find((d) => d.id === id);
+const fuById = (p, id) => p.followups.find((f) => f.id === id);
+const role = (item) => item.reconcile?.role ?? 'current';
+
+test('conditionKey puts different wordings of heart failure into one group', () => {
+  const k = conditionKey('Herzinsuffizienz mit reduzierter Ejektionsfraktion (HFrEF), LVEF 35 %');
+  assert.equal(k, 'heart-failure');
+  for (const t of ['HFrEF mit LVEF 35 %', 'Akut dekompensierte Herzinsuffizienz bei HFrEF', 'V.a. kardiale Dekompensation', 'Global reduzierte LV-Funktion, a.e. tachykardieinduziert']) {
+    assert.equal(conditionKey(t), k, t);
+  }
+});
+
+test('conditionKey separates atrial fibrillation, cardioversion and myocardial injury even when the words overlap', () => {
+  assert.equal(conditionKey('Tachykardes Vorhofflimmern, Erstdiagnose 14.08.2026'), 'atrial-fibrillation');
+  assert.equal(conditionKey('Persistierendes Vorhofflimmern (ED 08/2026)'), 'atrial-fibrillation');
+  assert.equal(conditionKey('Z.n. erfolgreicher elektrischer Kardioversion am 15.09.2026 bei persistierendem Vorhofflimmern'), 'cardioversion');
+  assert.equal(conditionKey('Myokardschädigung (Troponin-Anstieg) bei tachykardem Vorhofflimmern'), 'myocardial-injury');
+  assert.equal(conditionKey('V.a. NSTEMI (Troponin-Dynamik)'), 'nstemi');
+  assert.equal(conditionKey('NSTEMI ausgeschlossen'), 'nstemi');
+});
+
+test('conditionKey never merges acute kidney injury with chronic kidney disease, or pulmonary with arterial hypertension', () => {
+  assert.equal(conditionKey('Akutes Nierenversagen (AKIN 2) bei chronischer Niereninsuffizienz'), 'acute-kidney-injury');
+  for (const t of ['Chronische Niereninsuffizienz G3a (Kreatinin 1,4 mg/dl)', 'CKD G3a', 'Niereninsuff. (Krea 1,4)']) assert.equal(conditionKey(t), 'chronic-kidney-disease', t);
+  assert.equal(conditionKey('Arterielle Hypertonie'), 'hypertension');
+  assert.equal(conditionKey('Art. Hypertonie'), 'hypertension');
+  assert.equal(conditionKey('V.a. pulmonale Hypertonie, a.e. Gruppe 3 bei COPD'), 'pulmonary-hypertension');
+  assert.notEqual(conditionKey('Hyperkaliämie (K⁺ 6,1 mmol/l) – behoben'), conditionKey('Hypokaliämie (K⁺ 2,9 mmol/l)'));
+});
+
+test('conditionKey separates diabetes types and falls back to the exact wording for unknown conditions', () => {
+  assert.equal(conditionKey('Diabetes mellitus Typ 2 (HbA1c 6,8 %)'), 'diabetes-type-2');
+  assert.equal(conditionKey('DM Typ 2'), 'diabetes-type-2');
+  assert.equal(conditionKey('Diabetes mellitus Typ 1 seit 1984'), 'diabetes-type-1');
+  assert.equal(conditionKey('Primäres Weitwinkelglaukom beidseits'), conditionKey('primäres weitwinkelglaukom  beidseits '));
+  assert.notEqual(conditionKey('Glaukom'), conditionKey('Katarakt'));
+  assert.equal(conditionKey(''), null);
+  assert.equal(conditionKey(null), null);
+});
+
+test('the same condition in an older letter is superseded by the newest discharge letter, nothing deleted', () => {
+  const p = full([DISCHARGE, OLD_DISCHARGE], { dxs: [
+    dxItem('new', 'Akut dekompensierte Herzinsuffizienz bei HFrEF, NYHA IV', 1),
+    dxItem('old', 'Herzinsuffizienz mit reduzierter Ejektionsfraktion (HFrEF), NYHA II', 2),
+  ] });
+  const out = reconcilePatient(p);
+  assert.equal(role(dxById(out, 'new')), 'current');
+  assert.equal(dxById(out, 'old').reconcile.role, 'superseded');
+  assert.equal(dxById(out, 'old').reconcile.supersededBy, 'new');
+  assert.equal(out.diagnoses.length, 2);
+  assert.match(dxById(out, 'old').text, /NYHA II/);
+});
+
+test('an excluded diagnosis in the newest letter supersedes an earlier suspected one', () => {
+  const p = full([DISCHARGE, ER], { dxs: [dxItem('ex', 'NSTEMI ausgeschlossen', 1, { certainty: 'excluded' }), dxItem('sus', 'V.a. NSTEMI (Troponin-Dynamik)', 4, { certainty: 'suspected' })] });
+  const out = reconcilePatient(p);
+  assert.equal(role(dxById(out, 'ex')), 'current');
+  assert.equal(dxById(out, 'sus').reconcile.role, 'superseded');
+});
+
+test('a diagnosis that appears only in an old fax or ER form is never aged out', () => {
+  const p = full([DISCHARGE, ER], { dxs: [dxItem('d1', 'Koronare Herzkrankheit', 1), dxItem('glaukom', 'Primäres Weitwinkelglaukom beidseits', 4)] });
+  assert.equal(role(dxById(reconcilePatient(p), 'glaukom')), 'current');
+});
+
+test('identical wording of an unknown condition in two documents is grouped, different conditions are not', () => {
+  const p = full([DISCHARGE, OLD_DISCHARGE], { dxs: [dxItem('a', 'Glaukom', 1), dxItem('b', 'Glaukom', 2), dxItem('c', 'Katarakt', 2)] });
+  const out = reconcilePatient(p);
+  assert.equal(dxById(out, 'b').reconcile.role, 'superseded');
+  assert.equal(role(dxById(out, 'c')), 'current');
+});
+
+test('a later-dated plan that disagrees about a diagnosis status raises a conflict on the current entry', () => {
+  const p = full([DISCHARGE, PLAN], { dxs: [
+    dxItem('cur', 'Hyperkaliämie (K+ 6,1) – behoben', 1, { status: 'resolved' }),
+    dxItem('plan', 'Hyperkaliämie', 3, { status: 'active' }),
+  ] });
+  const c = dxById(reconcilePatient(p), 'cur').reconcile.conflicts;
+  assert.equal(c.length, 1);
+  assert.match(c[0].otherSummary, /active/);
+  assert.match(c[0].currentSummary, /resolved/);
+});
+
+test('an older letter that differs about a diagnosis is not a conflict', () => {
+  const p = full([DISCHARGE, OLD_DISCHARGE], { dxs: [dxItem('cur', 'Hyperkaliämie', 1, { status: 'resolved' }), dxItem('old', 'Hyperkaliämie', 2, { status: 'active' })] });
+  assert.deepEqual(dxById(reconcilePatient(p), 'cur').reconcile.conflicts, []);
+});
+
+// ---------- follow-ups ----------
+test('followupTopics recognises the common follow-up tasks and nothing for unknown text', () => {
+  assert.deepEqual(followupTopics('Kontrolle von Kreatinin und Kalium in 1 Woche.'), ['creatinine-potassium']);
+  assert.deepEqual(followupTopics('Tägliche Gewichtskontrolle; bei Zunahme > 2 kg in 3 Tagen Vorstellung'), ['daily-weight']);
+  assert.deepEqual(followupTopics('Echokardiographische Kontrolle in 3 Monaten; bei persistierender LVEF ≤ 35 % Evaluation einer ICD-Implantation').sort(), ['echo', 'icd']);
+  assert.deepEqual(followupTopics('Kardiologische Wiedervorstellung mit Echokardiographie.'), ['echo']);
+  assert.deepEqual(followupTopics('Bitte um Übernahme bzw. Mitbeurteilung'), []);
+});
+
+test('dueDate reads intervals, ranges, explicit dates and month/year, and ignores conditions', () => {
+  assert.equal(dueDate('Kontrolle in 1 Woche', '2026-10-30'), '2026-11-06');
+  assert.equal(dueDate('TSH, fT4, Leberwerte und EKG in 6 Wochen', '2026-09-16'), '2026-10-28');
+  assert.equal(dueDate('Steigerung in 2–4 Wochen empfohlen', '2026-10-30'), '2026-11-27');
+  assert.equal(dueDate('Evaluation nach 3 Monaten', '2026-10-30'), '2027-01-30');
+  assert.equal(dueDate('Termin am 15.09.2026 in der Kardiologie', null), '2026-09-15');
+  assert.equal(dueDate('Echokardiographische Kontrolle 11/2026', null), '2026-11-30');
+  assert.equal(dueDate('Evaluation (ca. 01/2027)', null), '2027-01-31');
+  assert.equal(dueDate('Kontrolle in 1 Woche', null), null, 'an interval needs a base date');
+  assert.equal(dueDate('bei Zunahme > 2 kg in 3 Tagen Vorstellung', '2026-08-21'), null, 'a condition is not a due date');
+  assert.equal(dueDate('Nach Rücksprache', '2026-08-21'), null);
+});
+
+const BASE_FU_DOCS = [['Entlassungsbericht', '2026-10-30', 1], ['Entlassbrief', '2026-08-21', 2], ['Kardiologischer Arztbrief', '2026-09-16', 3], ER];
+
+test('a follow-up an older letter repeats is superseded by the newest letter, with the reason', () => {
+  const p = full(BASE_FU_DOCS, { fus: [fuItem('new', 'Kontrolle von Kreatinin und Kalium in 1 Woche.', 1), fuItem('old', 'Kontrolle von Kreatinin und Kalium in 1 Woche', 2)] });
+  const out = reconcilePatient(p);
+  assert.equal(role(fuById(out, 'new')), 'current');
+  assert.equal(fuById(out, 'old').reconcile.role, 'superseded');
+  assert.match(fuById(out, 'old').reconcile.reason, /30\.10\.2026/);
+});
+
+test('a bundled older follow-up is superseded only when the newer documents cover all of its tasks', () => {
+  const bundled = 'Echokardiographische Kontrolle in 3 Monaten; bei persistierender LVEF ≤ 35 % Evaluation einer ICD-Implantation';
+  const covered = full(BASE_FU_DOCS, { fus: [fuItem('e', 'Kardiologische Wiedervorstellung mit Echokardiographie.', 1), fuItem('i', 'Evaluation einer ICD-Implantation nach 3 Monaten', 1), fuItem('b', bundled, 2)] });
+  assert.equal(fuById(reconcilePatient(covered), 'b').reconcile.role, 'superseded');
+  const partial = full(BASE_FU_DOCS, { fus: [fuItem('e', 'Kardiologische Wiedervorstellung mit Echokardiographie.', 1), fuItem('b', bundled, 2)] });
+  assert.equal(role(fuById(reconcilePatient(partial), 'b')), 'current');
+});
+
+test('follow-ups with no recognisable task are never covered, and conditional lines never age by due date', () => {
+  const p = full(BASE_FU_DOCS, { fus: [
+    fuItem('new', 'Kontrolle von Kreatinin und Kalium in 1 Woche.', 1),
+    fuItem('odd', 'Bitte um Übernahme bzw. Mitbeurteilung', 2),
+    fuItem('cond', 'Bei Zunahme > 2 kg in 3 Tagen Vorstellung in der Praxis', 2),
+  ] });
+  const out = reconcilePatient(p);
+  assert.equal(role(fuById(out, 'odd')), 'current');
+  assert.equal(role(fuById(out, 'cond')), 'current');
+});
+
+test('a follow-up whose due date fell before the latest discharge letter is marked as probably done', () => {
+  const p = full(BASE_FU_DOCS, { fus: [
+    fuItem('tsh', 'TSH, fT4, Leberwerte und EKG in 6 Wochen (Amiodaron)', 3),
+    fuItem('termin', 'Elektive Kardioversion; Termin am 15.09.2026 in der Kardiologie', 2),
+    fuItem('week', 'Kontrolle des Gewichts in 1 Woche', 1),
+    fuItem('anchor', 'Kardiologische Wiedervorstellung', 1),
+  ] });
+  const out = reconcilePatient(p);
+  assert.equal(fuById(out, 'tsh').reconcile.role, 'superseded');
+  assert.match(fuById(out, 'tsh').reconcile.reason, /28\.10\.2026/);
+  assert.equal(fuById(out, 'termin').reconcile.role, 'superseded');
+  assert.equal(role(fuById(out, 'week')), 'current', 'due after the latest letter, in the latest letter itself');
+});
+
+test('a follow-up from an ER form older than the latest discharge letter is marked outdated', () => {
+  const p = full(BASE_FU_DOCS, { fus: [fuItem('now', 'Kardiologische Wiedervorstellung', 1), fuItem('er', 'Stationäre Aufnahme K3, Koro geplant', 4)] });
+  assert.equal(fuById(reconcilePatient(p), 'er').reconcile.role, 'superseded');
+});
+
+test('without a newer authoritative document no follow-up is aged out or covered', () => {
+  const p = full([PLAN, ER], { fus: [fuItem('a', 'Kontrolle von Kreatinin und Kalium in 1 Woche', 3), fuItem('b', 'Kontrolle von Kreatinin und Kalium in 1 Woche', 4)] });
+  const out = reconcilePatient(p);
+  assert.equal(role(fuById(out, 'a')), 'current');
+  assert.equal(role(fuById(out, 'b')), 'current');
+});
+
+test('real Brunnhuber output: 34 diagnoses become 12 conditions and 12 follow-ups become 5 tasks, medications unchanged', () => {
+  const merged = JSON.parse(readFileSync(new URL('../fixtures/brunnhuber-merged.json', import.meta.url), 'utf8'));
+  const p = reconcilePatient(merged[0]);
+  const curDx = p.diagnoses.filter((d) => role(d) !== 'superseded');
+  assert.equal(p.diagnoses.length, 34);
+  assert.equal(new Set(curDx.map((d) => conditionKey(d.text))).size, curDx.length, 'one current entry per condition');
+  assert.equal(curDx.length, 12);
+  const keys = curDx.map((d) => conditionKey(d.text)).sort();
+  assert.deepEqual(keys, ['acute-kidney-injury', 'atrial-fibrillation', 'cardioversion', 'chronic-kidney-disease', 'coronary-artery-disease', 'diabetes-type-2', 'heart-failure', 'hyperkalemia', 'hypertension', 'myocardial-injury', 'nstemi', 'tur-p'].sort());
+  const nstemi = curDx.find((d) => conditionKey(d.text) === 'nstemi');
+  assert.equal(nstemi.certainty, 'excluded');
+  const curFu = p.followups.filter((f) => role(f) !== 'superseded');
+  assert.equal(curFu.length, 5);
+  assert.ok(curFu.every((f) => f.source.page <= 2), 'all current follow-ups come from the 30.10 letter');
+  assert.equal(p.medications.filter((m) => role(m) !== 'superseded').length, 10);
+});
+
+// ---------- findings from the real Kowalski stack ----------
+test('dueDate uses the latest date of a line, so a plan with future dates is not treated as done', () => {
+  const cycles = 'CAPOX-Zyklusplan (Tag 1 / letzter Capecitabin-Tag): 06.10. / 19.10.2026, 27.10. / 09.11.2026, 08.12. / 21.12.2026';
+  assert.equal(dueDate('Zyklus 1 am 06.10.2026, Zyklus 4 am 08.12.2026 bis 21.12.2026', '2026-10-08'), '2026-12-21');
+  assert.equal(dueDate(cycles, '2026-10-08'), '2026-12-21');
+  assert.equal(dueDate('Termin am 15.09.2026, Kontrolle 11/2026', null), '2026-11-30');
+});
+
+test('a follow-up plan that still has future dates is not marked as done', () => {
+  const docs = [['Entlassungsbericht', '2026-11-24', 1], ['Therapiebericht', '2026-10-08', 2]];
+  const p = full(docs, { fus: [
+    fuItem('anchor', 'Kalium und Kreatinin am 27.11.2026 beim Hausarzt', 1),
+    fuItem('plan', 'Zyklusplan: Zyklus 1 am 06.10.2026, Zyklus 4 am 08.12.2026', 2),
+    fuItem('past', 'Tumorkonferenz am 16.09.2026', 2),
+  ] });
+  const out = reconcilePatient(p);
+  assert.equal(role(fuById(out, 'plan')), 'current');
+  assert.equal(fuById(out, 'past').reconcile.role, 'superseded');
+});
+
+test('an entry repeated in the same document is labelled as repeated, one from an older document is not', () => {
+  const docs = [['Entlassungsbericht', '2026-10-30', 1], ['Entlassungsbericht', '2026-10-30', 2], ['Entlassbrief', '2026-08-21', 3]];
+  const p = full(docs, { dxs: [
+    dxItem('a', 'Akutes Nierenversagen', 1),
+    dxItem('same', 'Exsikkose mit akutem Nierenversagen (AKIN 1)', 2),
+    dxItem('older', 'Akutes Nierenversagen', 3),
+  ] });
+  const out = reconcilePatient(p);
+  // On a tie the later page is current, so the page-1 line is the repeated one.
+  assert.equal(role(dxById(out, 'same')), 'current');
+  assert.equal(dxById(out, 'a').reconcile.sameDocument, true);
+  assert.equal(dxById(out, 'older').reconcile.sameDocument, false);
+});
+
+test('conditionKey knows colon cancer (suspected and confirmed wordings), hypothyroidism, depression, TIA, iron deficiency anaemia and COPD', () => {
+  assert.equal(conditionKey('Tumor des Colon ascendens – V.a. Kolonkarzinom im vorläufigen Entlassbrief'), 'colon-cancer');
+  assert.equal(conditionKey('Adenokarzinom des Colon ascendens, pT3 pN1a (1/24) cM0'), 'colon-cancer');
+  assert.equal(conditionKey('Hypothyreose nach Strumektomie (2008)'), 'hypothyroidism');
+  assert.equal(conditionKey('Rezidivierende depressive Störung, gegenwärtig remittiert'), 'depression');
+  assert.equal(conditionKey('Z.n. TIA 2021'), 'tia');
+  assert.equal(conditionKey('Eisenmangelanämie; Z.n. i.v. Eisensubstitution'), 'iron-deficiency-anemia');
+  assert.equal(conditionKey('Infektexazerbation einer COPD GOLD 3 / Gruppe E'), 'copd');
+  assert.notEqual(conditionKey('Hashimoto-Thyreoiditis, euthyreot unter Substitution'), 'hypothyroidism');
+});
+
+test('real Kowalski output (7 pages): follow-ups with passed dates age out, the cycle plan with future dates stays, repeated lines are labelled', () => {
+  // fixtures/kowalski-merged.json is real Azure output for the fictional sample patient.
+  const p = reconcilePatient(JSON.parse(readFileSync(new URL('../fixtures/kowalski-merged.json', import.meta.url), 'utf8'))[0]);
+  const outdated = p.followups.filter((f) => role(f) === 'superseded').map((f) => f.text);
+  assert.equal(outdated.length, 3);
+  assert.ok(outdated.some((t) => /Hautklammern/.test(t)));
+  assert.ok(outdated.some((t) => /Tumorkonferenz/.test(t)));
+  assert.ok(outdated.some((t) => /Schwerpunktpraxis/.test(t)));
+  const plan = p.followups.find((f) => /CAPOX-Zyklusplan/.test(f.text));
+  assert.equal(role(plan), 'current');
+  const colon = p.diagnoses.filter((d) => conditionKey(d.text) === 'colon-cancer');
+  assert.equal(colon.filter((d) => role(d) !== 'superseded').length, 1, 'one current colon cancer entry');
+  const repeated = p.diagnoses.filter((d) => d.reconcile?.sameDocument === true);
+  assert.ok(repeated.some((d) => /Exsikkose/.test(d.text)), 'the repeated AKI line is labelled as repeated');
+  assert.equal(p.diagnoses.length, 21);
+  assert.equal(p.diagnoses.filter((d) => role(d) !== 'superseded').length, 15);
+});

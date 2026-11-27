@@ -41,6 +41,15 @@ describe('ItemRow', () => {
     expect(screen.getByText(/low confidence/i)).toBeTruthy();
   });
 
+  it('labels an entry repeated in the same document as Repeated, and one from an older document as Outdated', () => {
+    const base = { ...metformin, reconcile: { role: 'superseded', key: 'x', supersededBy: 'y', docLabel: '30.10.2026 Entlassungsbericht' } };
+    const { unmount } = setup({ item: { ...base, reconcile: { ...base.reconcile, sameDocument: true } } });
+    expect(screen.getByText('Repeated · 30.10.2026 Entlassungsbericht')).toBeTruthy();
+    unmount();
+    setup({ item: { ...base, reconcile: { ...base.reconcile, sameDocument: false } } });
+    expect(screen.getByText('Outdated · 30.10.2026 Entlassungsbericht')).toBeTruthy();
+  });
+
   it('shows status and handwritten chips and a show-on-scan button', () => {
     const onShowScan = vi.fn();
     setup({ item: { ...metformin, source: { ...src, handwritten: true } }, onShowScan });

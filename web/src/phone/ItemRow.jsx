@@ -45,7 +45,9 @@ export default function ItemRow({ kind, item, checked, onToggle, onShowScan }) {
           <span key={chip} className={`chip chip--${chipVariant(chip)}`}>{chip}</span>
         ))}
         {item.reconcile?.role === 'superseded' && (
-          <span className="chip chip--warning">Outdated · {item.reconcile.docLabel}{item.reconcile.reason ? ` (${item.reconcile.reason})` : ''}</span>
+          <span className="chip chip--warning">
+            {item.reconcile.sameDocument ? 'Repeated' : 'Outdated'} · {item.reconcile.docLabel}{item.reconcile.reason ? ` (${item.reconcile.reason})` : ''}
+          </span>
         )}
         {item.reconcile?.role === 'current' && item.reconcile.alsoIn > 0 && (
           <span className="chip">also in {item.reconcile.alsoIn} other {item.reconcile.alsoIn === 1 ? 'document' : 'documents'}</span>

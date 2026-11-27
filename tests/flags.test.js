@@ -129,3 +129,20 @@ test('a current entry without conflicts adds no conflict flag', () => {
   p.medications[p.medications.indexOf(apixaban)] = withReconcile(apixaban, { role: 'current', key: 'apixaban', docLabel: 'x', alsoIn: 1, conflicts: [] });
   assert.equal(safetyFlags(p).some((f) => f.id.startsWith('medication-conflict')), false);
 });
+
+test('a reconciliation conflict on a diagnosis becomes a please-check flag naming both documents', () => {
+  const p = byName('Brunnhuber');
+  const d = p.diagnoses[0];
+  p.diagnoses[0] = withReconcile(d, {
+    role: 'current', key: 'hyperkalemia', docLabel: '30.10.2026 discharge letter', alsoIn: 1,
+    conflicts: [{ otherId: 'dx99', otherDoc: '03.11.2026 medication plan', currentDoc: '30.10.2026 discharge letter', otherSummary: 'confirmed, active', currentSummary: 'confirmed, resolved' }],
+  });
+  const flag = safetyFlags(p).find((f) => f.id === `medication-conflict-${d.id}` || f.id === `diagnosis-conflict-${d.id}`);
+  assert.ok(flag, 'conflict flag present');
+  assert.match(flag.message, /Hyperkali/);
+  assert.match(flag.message, /03\.11\.2026 medication plan/);
+  assert.match(flag.message, /confirmed, active/);
+  assert.match(flag.message, /confirmed, resolved/);
+  assert.match(flag.message, /please check/i);
+  assert.deepEqual(flag.itemIds.sort(), [d.id, 'dx99'].sort());
+});

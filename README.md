@@ -30,7 +30,7 @@ pair. Only a link from the same server is accepted, and the key is kept in memor
 To install it like an app on the iPhone: open the page in Safari, Share > Add to Home Screen. It then
 opens full screen, straight into scanning.
 
-## Reconciliation across documents (medications)
+## Reconciliation across documents (medications, diagnoses, follow-ups)
 
 A stack often holds several medication lists written at different times: an old stay, a fax, an ER form,
 the latest discharge letter, and a printed plan that may be outdated. After reading, medicines are
@@ -51,8 +51,24 @@ On the sample stack for Brunnhuber this turns 37 medication entries into the 10 
 and flags the four places where the outdated 03.11 plan disagrees (`fixtures/brunnhuber-merged.json` is a
 regression test for it).
 
-Not reconciled yet: diagnoses, allergies and follow-ups (duplicates across documents remain), and a
-medicine that a later plan lists but the discharge letter does not.
+**Diagnoses** use the same current/outdated logic, matched by a table of common conditions (heart failure,
+atrial fibrillation, kidney disease, diabetes, hypertension, colon cancer, ...). Specific rules come first, so
+acute kidney injury never merges with chronic kidney disease, nor pulmonary with arterial hypertension.
+A condition that is not in the table is only merged when its wording is identical, so unknown conditions
+simply stay as separate lines. A diagnosis that appears only in an older document is **never** hidden (a
+GP's problem list may be the only record of a chronic condition). A line repeated in the same document is
+labelled "Repeated" rather than "Outdated". The table is `CONDITION_RULES` in `shared/reconcile.js`.
+
+**Follow-ups** are tasks with a time. An older line is marked as done/outdated when a newer discharge
+letter or report covers all of its tasks (same recognised task, for example "Kreatinin und Kalium"), when
+its due date (from "in 6 Wochen" or an explicit date; the latest date in the line) fell before the newest
+letter, or when it comes from an ER form, fax or plan older than that letter. Conditional lines ("bei
+Zunahme ... ") are never aged out. Sample results: Brunnhuber 34 diagnoses -> 12 conditions and 12
+follow-ups -> 5; Kowalski 21 -> 15 diagnoses and 10 -> 7 follow-ups.
+
+Not reconciled yet: allergies (the "documents disagree" warning stays as it is), and a medicine that a
+later plan lists but the discharge letter does not. Details nested inside another line (for example the
+kidney stage inside an acute kidney injury line) are not pulled out.
 
 ## Copying
 
