@@ -1,0 +1,93 @@
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import App from './App.jsx';
+import fixture from '../../../fixtures/demo-extraction.json';
+import { decryptJson, generateKey } from '@shared/crypto.js';
+
+vi.mock('../lib/api.js', () => ({
+  fetchHealth: vi.fn().mockResolvedValue({ ok: true, provider: 'demo' }),
+  extract: vi.fn(),
+}));
+vi.mock('../lib/resizeImage.js', () => ({
+  resizeImage: vi.fn().mockResolvedValue({ mediaType: 'image/jpeg', data: 'QUJD', previewUrl: 'blob:x' }),
+}));
+vi.mock('../lib/clipboard.js', () => ({ copyText: vi.fn().mockResolvedValue(true) }));
+import { extract } from '../lib/api.js';
+import { copyText } from '../lib/clipboard.js';
+
+const SESSION = 'abcdefghijklmnopqrstuvwx';
+const patients = () => structuredClone(fixture).patients.map((p, i) => ({ ...p, id: `p${i + 1}` }));
+
+async function readDocuments() {
+  const input = document.querySelector('input[type="file"]');
+  fireEvent.change(input, { target: { files: [new File(['x'], 'a.jpg', { type: 'image/jpeg' })] } });
+  fireEvent.click(await screen.findByRole('button', { name: /read documents/i }));
+  await screen.findByText('Walter Brunnhuber');
+}
+
+beforeEach(() => {
+  extract.mockReset();
+  extract.mockResolvedValue({ patients: patients(), provider: 'demo' });
+  copyText.mockClear();
+  window.history.replaceState(null, '', '/phone.html');
+});
+
+describe('phone App without a pairing', () => {
+  it('shows both patients as separate cards, the not-paired note, no send button, and copy works', async () => {
+    render(<App />);
+    expect(await screen.findByText(/reading documents with: demo/i)).toBeTruthy();
+    await readDocuments();
+    expect(screen.getByText('Anton Sedlmair')).toBeTruthy();
+    expect(screen.getByText('Not paired with a PC. You can still copy items.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /confirm and send/i })).toBeNull();
+    fireEvent.click(screen.getAllByRole('button', { name: /^copy$/i })[0]);
+    expect(copyText).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the allergy conflict in the Please check box for Brunnhuber', async () => {
+    render(<App />);
+    await readDocuments();
+    expect(screen.getByRole('heading', { name: 'Please check' })).toBeTruthy();
+    expect(screen.getByText(/documents disagree about allergies/i)).toBeTruthy();
+  });
+
+  it('shows an error and stays on capture when extraction fails', async () => {
+    extract.mockRejectedValue(new Error('Rate limit'));
+    render(<App />);
+    const input = document.querySelector('input[type="file"]');
+    fireEvent.change(input, { target: { files: [new File(['x'], 'a.jpg', { type: 'image/jpeg' })] } });
+    fireEvent.click(await screen.findByRole('button', { name: /read documents/i }));
+    expect(await screen.findByText(/rate limit/i)).toBeTruthy();
+    expect(screen.getByRole('button', { name: /read documents/i })).toBeTruthy();
+  });
+});
+
+describe('phone App with a pairing', () => {
+  it('encrypts only the ticked items, sends them over the relay, then forgets the key', async () => {
+    const key = await generateKey();
+    window.history.replaceState(null, '', `/phone.html?s=${SESSION}#k=${key}`);
+    const sent = [];
+    class FakeWebSocket {
+      constructor(url) { this.url = url; sent.urls = [...(sent.urls ?? []), url]; setTimeout(() => this.onopen?.(), 0); }
+      send(data) { sent.push(data); }
+      close() { setTimeout(() => this.onclose?.({ code: 1000 }), 0); }
+    }
+    vi.stubGlobal('WebSocket', FakeWebSocket);
+
+    render(<App />);
+    await readDocuments();
+    fireEvent.click(screen.getByRole('button', { name: /confirm and send to pc/i }));
+    expect(await screen.findByText('Sent. Nothing is stored on this phone.')).toBeTruthy();
+
+    expect(sent.urls[0]).toMatch(/\/relay\?session=abcdefghijklmnopqrstuvwx&role=phone$/);
+    expect(sent).toHaveLength(1);
+    const payload = await decryptJson(key, sent[0]);
+    expect(payload.patients.map((p) => p.name)).toEqual(['Walter Brunnhuber', 'Anton Sedlmair']);
+    // low-confidence items (CKD, 0.5) start unticked and must not be sent
+    const sedlmair = payload.patients[1];
+    expect(sedlmair.diagnoses.some((d) => /CKD/.test(d.text))).toBe(false);
+    expect(payload.confirmedIds.p2).toContain('m1');
+    expect(window.location.hash).toBe('');
+    expect(window.location.search).toBe('');
+    vi.unstubAllGlobals();
+  });
+});

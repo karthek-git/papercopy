@@ -22,6 +22,11 @@ test('extractDocuments keeps the two demo patients separate', async () => {
   assert.equal(patients.length, 2);
 });
 
+test('extractDocuments gives every patient a stable id p1, p2, ...', async () => {
+  const { patients } = await extractDocuments([IMAGE], fake(structuredClone(fixture)));
+  assert.deepEqual(patients.map((p) => p.id), ['p1', 'p2']);
+});
+
 test('provider output that fails validation is a 422', async () => {
   await assert.rejects(extractDocuments([IMAGE], fake({})), (e) => e.status === 422);
 });

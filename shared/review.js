@@ -1,0 +1,70 @@
+// Pure helpers for the review screen. No DOM, no Node-only APIs.
+
+const CATEGORIES = ['diagnoses', 'medications', 'allergies', 'followups', 'freetext'];
+const LOW_CONFIDENCE = 0.7;
+
+const clean = (v) => (v === undefined || v === null ? '' : String(v));
+
+function diagnosisSuffix(item) {
+  if (item.certainty === 'excluded') return 'excluded';
+  if (item.certainty === 'suspected') return 'suspected';
+  if (item.status === 'resolved') return 'resolved';
+  if (item.status === 'history' || item.certainty === 'history') return 'history';
+  return '';
+}
+
+function medicationText(item) {
+  const head = [clean(item.substance) || clean(item.text), clean(item.strength)].filter(Boolean).join(' ');
+  const text = [head, clean(item.scheduleRaw)].filter(Boolean).join(', ');
+  switch (item.status) {
+    case 'changed':
+      return item.change ? `${text} (changed: ${item.change.from} -> ${item.change.to})` : `${text} (changed)`;
+    case 'stopped':
+    case 'paused':
+    case 'temporary':
+    case 'new':
+      return `${text} (${item.status})`;
+    default:
+      return text;
+  }
+}
+
+/** The text a doctor pastes into another app. Placeholder format until that app's format is known. */
+export function formatItemText(kind, item) {
+  switch (kind) {
+    case 'medication':
+      return medicationText(item);
+    case 'diagnosis': {
+      const suffix = diagnosisSuffix(item);
+      return suffix ? `${clean(item.text)} (${suffix})` : clean(item.text);
+    }
+    case 'allergy':
+      return `Allergy: ${clean(item.text)}`;
+    case 'followup':
+      return `Follow-up: ${clean(item.text)}`;
+    default:
+      return `Note: ${clean(item.text)}`;
+  }
+}
+
+/** Ids pre-ticked for a patient: everything the model was reasonably sure about. */
+export function initialSelection(patient) {
+  return CATEGORIES.flatMap((key) => (patient[key] ?? []).filter((i) => i.confidence >= LOW_CONFIDENCE).map((i) => i.id));
+}
+
+/**
+ * What leaves the phone: only the items the doctor ticked, per patient,
+ * plus the safety flags (tagged with the patient id).
+ */
+export function confirmedPayload(patients, selected, flagsByPatient) {
+  const confirmedIds = {};
+  const out = patients.map((patient) => {
+    const ids = new Set(selected[patient.id] ?? []);
+    const copy = { ...patient };
+    for (const key of CATEGORIES) copy[key] = (patient[key] ?? []).filter((i) => ids.has(i.id));
+    confirmedIds[patient.id] = CATEGORIES.flatMap((key) => copy[key].map((i) => i.id));
+    return copy;
+  });
+  const flags = patients.flatMap((p) => (flagsByPatient[p.id] ?? []).map((f) => ({ ...f, patientId: p.id })));
+  return { patients: out, confirmedIds, flags };
+}

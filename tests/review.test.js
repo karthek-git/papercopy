@@ -1,0 +1,83 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { formatItemText, initialSelection, confirmedPayload } from '../shared/review.js';
+
+const src = { page: 1, bbox: null, handwritten: false };
+const med = (over) => ({ id: 'm1', text: 'x', substance: 'Apixaban', strength: '2.5 mg', scheduleRaw: '1-0-1-0', status: 'changed', change: { from: '5 mg', to: '2.5 mg' }, note: null, source: src, confidence: 0.95, ...over });
+const dx = (over) => ({ id: 'd1', text: 'Harnwegsinfekt', certainty: 'confirmed', status: 'active', change: null, source: src, confidence: 0.95, ...over });
+const plain = (id, text, confidence = 0.95) => ({ id, text, source: src, confidence });
+
+test('medication copy text includes strength, schedule and the change', () => {
+  assert.equal(formatItemText('medication', med()), 'Apixaban 2.5 mg, 1-0-1-0 (changed: 5 mg -> 2.5 mg)');
+});
+
+test('a medication with only a substance yields just the substance', () => {
+  const text = formatItemText('medication', med({ strength: null, scheduleRaw: null, change: null, status: 'unchanged' }));
+  assert.equal(text, 'Apixaban');
+  assert.doesNotMatch(text, /undefined|null|,\s*$/);
+});
+
+test('status words are appended for stopped, paused, temporary and new medications', () => {
+  const base = { strength: null, scheduleRaw: null, change: null, substance: 'Metformin' };
+  assert.equal(formatItemText('medication', med({ ...base, status: 'stopped' })), 'Metformin (stopped)');
+  assert.equal(formatItemText('medication', med({ ...base, status: 'paused' })), 'Metformin (paused)');
+  assert.equal(formatItemText('medication', med({ ...base, status: 'temporary' })), 'Metformin (temporary)');
+  assert.equal(formatItemText('medication', med({ ...base, status: 'new' })), 'Metformin (new)');
+});
+
+test('a changed medication without old and new values says (changed)', () => {
+  assert.equal(formatItemText('medication', med({ strength: null, scheduleRaw: null, change: null })), 'Apixaban (changed)');
+});
+
+test('diagnosis copy text carries certainty or status in English, nothing for plain active', () => {
+  assert.equal(formatItemText('diagnosis', dx({ certainty: 'suspected' })), 'Harnwegsinfekt (suspected)');
+  assert.equal(formatItemText('diagnosis', dx({ certainty: 'excluded' })), 'Harnwegsinfekt (excluded)');
+  assert.equal(formatItemText('diagnosis', dx({ status: 'resolved' })), 'Harnwegsinfekt (resolved)');
+  assert.equal(formatItemText('diagnosis', dx({ status: 'history' })), 'Harnwegsinfekt (history)');
+  assert.equal(formatItemText('diagnosis', dx({})), 'Harnwegsinfekt');
+});
+
+test('allergy, follow-up and free text copy text have their prefixes', () => {
+  assert.equal(formatItemText('allergy', plain('a1', 'Penicillin')), 'Allergy: Penicillin');
+  assert.equal(formatItemText('followup', plain('f1', 'Kontrolle in 1 Woche')), 'Follow-up: Kontrolle in 1 Woche');
+  assert.equal(formatItemText('freetext', plain('t1', 'Magnesium')), 'Note: Magnesium');
+});
+
+test('copy text for umlauts and a missing text never contains undefined or null', () => {
+  assert.equal(formatItemText('allergy', plain('a1', 'Jodhaltiges Kontrastmittel für Ärzte')), 'Allergy: Jodhaltiges Kontrastmittel für Ärzte');
+  assert.doesNotMatch(formatItemText('freetext', { id: 't', source: src, confidence: 1 }), /undefined|null/);
+});
+
+const patient = () => ({
+  id: 'p1', name: 'A', dob: '1950-01-01', documents: [],
+  diagnoses: [dx({ id: 'd1', confidence: 0.95 }), dx({ id: 'd2', confidence: 0.4 })],
+  medications: [med({ id: 'm1', confidence: 0.7 }), med({ id: 'm2', confidence: 0.69 })],
+  allergies: [plain('a1', 'Penicillin', 0.9)], followups: [plain('f1', 'x', 0.5)], freetext: [],
+});
+
+test('initialSelection pre-ticks items with confidence >= 0.7 only', () => {
+  assert.deepEqual(initialSelection(patient()).sort(), ['a1', 'd1', 'm1']);
+});
+
+test('confirmedPayload keeps only the selected items and carries flags with the patient id', () => {
+  const flags = { p1: [{ id: 'allergy-conflict', severity: 'check', message: 'please check', itemIds: ['a1'] }] };
+  const out = confirmedPayload([patient()], { p1: ['d1', 'a1'] }, flags);
+  assert.deepEqual(out.confirmedIds, { p1: ['d1', 'a1'] });
+  assert.deepEqual(out.patients[0].diagnoses.map((d) => d.id), ['d1']);
+  assert.deepEqual(out.patients[0].medications, []);
+  assert.deepEqual(out.patients[0].allergies.map((a) => a.id), ['a1']);
+  assert.equal(out.flags[0].patientId, 'p1');
+});
+
+test('a patient with nothing selected gets an empty id list, not undefined', () => {
+  const out = confirmedPayload([patient()], {}, {});
+  assert.deepEqual(out.confirmedIds, { p1: [] });
+  assert.equal(out.patients[0].medications.length, 0);
+});
+
+test('confirmedPayload does not mutate its input', () => {
+  const p = patient();
+  confirmedPayload([p], { p1: ['d1'] }, {});
+  assert.equal(p.medications.length, 2);
+});
