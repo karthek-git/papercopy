@@ -90,6 +90,12 @@ export default function LiveScan({
     capture(frame);
   }
 
+  // A capture may still be running when Done is tapped: wait for it so that page is not lost.
+  async function finish() {
+    while (live.current.busy) await new Promise((resolve) => setTimeout(resolve, 25));
+    onDone();
+  }
+
   function keepScanning() {
     live.current.detector.dismissIdle(now());
     setIdle(false);
@@ -127,14 +133,14 @@ export default function LiveScan({
       {error && <p className="error" role="alert">{error}</p>}
       <div className="item__actions">
         <button type="button" onClick={manualCapture} disabled={status !== 'ready'}>Capture</button>
-        <button type="button" className="primary" onClick={onDone}>Done</button>
+        <button type="button" className="primary" onClick={finish}>Done</button>
       </div>
       <button type="button" className="link" onClick={onCancel}>Cancel scanning</button>
       {idle && (
         <div className="dialog" role="dialog" aria-label="Finished scanning?">
           <p>Finished scanning?</p>
           <div className="item__actions">
-            <button type="button" className="primary" onClick={onDone}>Done</button>
+            <button type="button" className="primary" onClick={finish}>Done</button>
             <button type="button" onClick={keepScanning}>Keep scanning</button>
           </div>
         </div>

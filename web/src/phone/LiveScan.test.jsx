@@ -81,6 +81,23 @@ describe('LiveScan', () => {
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
+  it('Done waits for a capture that is still in progress so the last page is not lost', async () => {
+    const order = [];
+    const camera = fakeCamera();
+    camera.capturePage = vi.fn(() => new Promise((resolve) => setTimeout(() => resolve({ mediaType: 'image/jpeg', data: 'SLOW', previewUrl: 'blob:slow' }), 300)));
+    const onPage = vi.fn(() => order.push('page'));
+    const onDone = vi.fn(() => order.push('done'));
+    render(<LiveScan createCamera={async () => camera} pages={[]} sentCount={0} onPage={onPage} onRemove={vi.fn()} onDone={onDone} onCancel={vi.fn()} />);
+    await advance(100);
+    fireEvent.click(screen.getByRole('button', { name: /^capture$/i }));
+    await advance(20);
+    fireEvent.click(screen.getByRole('button', { name: /^done$/i }));
+    await advance(20);
+    expect(onDone).not.toHaveBeenCalled();
+    await advance(500);
+    expect(order).toEqual(['page', 'done']);
+  });
+
   it('shows the page counter, marks sent pages and only lets unsent pages be removed', async () => {
     const onRemove = vi.fn();
     const pages = [1, 2, 3].map((n) => ({ mediaType: 'image/jpeg', data: `D${n}`, previewUrl: `blob:${n}` }));

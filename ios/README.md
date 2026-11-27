@@ -17,7 +17,8 @@ build as the first test. The web app works without any of this (copy per item an
 1. In Xcode create an iOS **App** project named `PaperToPC` inside this `ios/` folder (UIKit, Swift,
    storyboard-less). Delete the template view controller.
 2. Add these files to the **app** target: `Shared/SharedStore.swift`, `Shared/BridgeMessage.swift`,
-   `App/KeyboardBridge.swift`, `App/WebViewController.swift`.
+   `Shared/ScanGeometry.swift`, `App/KeyboardBridge.swift`, `App/DocumentScannerBridge.swift`,
+   `App/WebViewController.swift`. The scanner uses VisionKit (no extra package needed).
 3. In the scene delegate (`scene(_:willConnectTo:options:)`) set
    `window?.rootViewController = WebViewController()`.
 4. Add `NSCameraUsageDescription` to the app's Info.plist ("Used to photograph paper documents").
@@ -29,6 +30,15 @@ build as the first test. The web app works without any of this (copy per item an
    Group on both targets.
 8. The server uses a self-signed certificate: install and trust it on the iPhone (Settings > General >
    About > Certificate Trust Settings), otherwise the web view will refuse to load the page.
+
+## Native document scanner
+
+The web app shows a "Scan with iPhone scanner" button only inside this shell. It opens Apple's
+document scanner (`VNDocumentCameraViewController`: automatic capture, edge detection, perspective
+correction, multi-page) through the `documentScanner` message handler and gets the pages back as JPEGs
+(max 2000 px, 20 pages). The pages then go through the same background extraction as the web scanner.
+Cancelling in the scanner leaves the web page unchanged. Check on a device: the scanner opens, a
+multi-page scan returns, and cancel returns to the web page.
 
 ## Tests
 

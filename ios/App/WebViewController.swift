@@ -11,6 +11,7 @@ enum AppConfig {
 final class WebViewController: UIViewController, WKNavigationDelegate {
     private var webView: WKWebView!
     private var bridge: KeyboardBridge?
+    private var scanner: DocumentScannerBridge?
 
     override func loadView() {
         let configuration = WKWebViewConfiguration()
@@ -23,6 +24,10 @@ final class WebViewController: UIViewController, WKNavigationDelegate {
             configuration.userContentController.add(bridge, name: KeyboardBridge.name)
             self.bridge = bridge
         }
+
+        let scanner = DocumentScannerBridge(presenter: self, allowedHost: AppConfig.startURL.host)
+        configuration.userContentController.addScriptMessageHandler(scanner, contentWorld: .page, name: DocumentScannerBridge.name)
+        self.scanner = scanner
 
         webView = WKWebView(frame: .zero, configuration: configuration)
         webView.navigationDelegate = self

@@ -22,6 +22,7 @@ let package = Package(
             sources: [
                 "Shared/SharedStore.swift",
                 "Shared/BridgeMessage.swift",
+                "Shared/ScanGeometry.swift",
                 "Keyboard/ItemGrouping.swift",
             ]
         ),
