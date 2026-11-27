@@ -84,3 +84,29 @@ Three issues were found and fixed, each with a test that was seen failing first:
 
 The executor ledger with every ruling is at `.superpowers/sdd/2026-11-27-paper-to-pc-mvp/progress.md`
 (git-ignored; kept because Tasks 11-12 are still open).
+
+## Stage 3: continuous scanning with background extraction (added later)
+
+Trigger: running the 20 hackathon sample photos in one request through Azure (`gpt-6.2-sol`, Sweden
+Central) returned an empty record for one patient (Hildegard Wimmer, pages 18-19, which extract fully when
+sent alone) and labeled one page off by one. Decisions with the user: web live scanner plus the iOS
+VisionKit scanner, extraction in batches of 3 in the background, and a "Finished scanning?" dialog after
+10 seconds with no new page.
+
+What was built (tests: 138 Node + 51 component, all passing):
+- **Batch-safe extraction:** `pageOffset` on `/api/extract`, explicit `Page n:` labels before each image, and a `nothing-extracted` flag for a patient with no items.
+- **Queue and merge:** `ExtractionQueue` sends 3 pages at a time (2 at once), keeps global page numbers, supports retry, and `mergeBatches` combines the patients by name and birth date.
+- **Scan detector:** pure state machine (steady for 900 ms, sharp, not blank, different from the last page, idle after 10 s).
+- **Live scan screen:** auto-capture, manual Capture, thumbnails (sent pages ticked, only unsent removable), Done waits for an in-flight capture, camera errors fall back to the file picker.
+- **Native scanner:** web bridge (`scanWithNativeScanner`) plus Swift `DocumentScannerBridge` (VisionKit). The Swift part is written but not compiled or run.
+
+Findings from the real-model run on the 20 sample photos (not yet fixed): the same patient appears with
+many duplicate medications across documents (31 for Brunnhuber) because there is no reconciliation between
+documents, and the outdated 03.11 plan is not marked as outdated.
+
+Known gaps: auto-capture thresholds are untested on real paper and an iPhone; a failed background batch is
+only reported when the doctor finishes; the claim that batches of 3 prevent the empty-patient omission
+still has to be re-checked against the real model; Stage 3 had no independent review.
+
+Photos reach Azure as soon as a batch of 3 is full, before the doctor presses Done. The scan screen says
+so; pages already sent cannot be recalled.
