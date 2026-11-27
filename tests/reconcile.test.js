@@ -232,6 +232,7 @@ test('real model output for the Brunnhuber stack (7 pages, 3 batches) reconciles
 });
 
 import { conditionKey, followupTopics, dueDate } from '../shared/reconcile.js';
+import { allergenKey } from '../shared/allergies.js';
 
 // ---------- diagnoses ----------
 const dxItem = (id, text, page, o = {}) => ({ id, text, certainty: o.certainty ?? 'confirmed', status: o.status ?? 'active', change: null, source: src(page), confidence: 0.9 });
@@ -480,4 +481,85 @@ test('real Kowalski output (7 pages): follow-ups with passed dates age out, the 
   assert.ok(repeated.some((d) => /Exsikkose/.test(d.text)), 'the repeated AKI line is labelled as repeated');
   assert.equal(p.diagnoses.length, 21);
   assert.equal(p.diagnoses.filter((d) => role(d) !== 'superseded').length, 15);
+});
+
+// ---------- allergies ----------
+const alItem = (id, text, page) => ({ id, text, source: src(page), confidence: 0.9 });
+const withAllergies = (docs, als) => ({ ...patient(docs, []), allergies: als });
+const alById = (p, id) => p.allergies.find((a) => a.id === id);
+
+test('the same allergen written differently in several documents is grouped, newest authoritative entry is current', () => {
+  const p = withAllergies([DISCHARGE, OLD_DISCHARGE, PLAN, ER], [
+    alItem('letter', 'Jodhaltige Kontrastmittel (Urtikaria 2019) – Koronarangiographie unter Prämedikation', 2),
+    alItem('plan', 'Kontrastmittel (jodhaltig)', 3),
+    alItem('er', 'KM (Urtikaria 2019)', 4),
+  ]);
+  const out = reconcilePatient(p);
+  assert.equal(role(alById(out, 'letter')), 'current');
+  assert.equal(alById(out, 'plan').reconcile.supersededBy, 'letter');
+  assert.equal(alById(out, 'er').reconcile.supersededBy, 'letter');
+  assert.equal(out.allergies.length, 3, 'nothing deleted');
+});
+
+test('an allergy that only an older document mentions is never aged out, even when the newest letter is silent', () => {
+  const p = withAllergies([DISCHARGE, OLD_DISCHARGE], [alItem('pen', 'Penicillin (Exanthem)', 2)]);
+  assert.equal(role(alById(reconcilePatient(p), 'pen')), 'current');
+});
+
+test('different allergens are never merged', () => {
+  const p = withAllergies([DISCHARGE, OLD_DISCHARGE], [alItem('a', 'Penicillin', 1), alItem('b', 'Metamizol', 2), alItem('c', 'Kontrastmittel', 2)]);
+  const out = reconcilePatient(p);
+  for (const id of ['a', 'b', 'c']) assert.equal(role(alById(out, id)), 'current', id);
+});
+
+test('repeated "keine bekannt" statements are grouped and the newest is current', () => {
+  const p = withAllergies([DISCHARGE, OLD_DISCHARGE], [alItem('new', 'keine bekannt', 1), alItem('old', 'Keine Allergien bekannt', 2)]);
+  const out = reconcilePatient(p);
+  assert.equal(role(alById(out, 'new')), 'current');
+  assert.equal(alById(out, 'old').reconcile.role, 'superseded');
+});
+
+test('a current "keine bekannt" with an older documented allergy stays, is not pre-ticked, and names the allergy', () => {
+  const p = withAllergies([DISCHARGE, OLD_DISCHARGE], [alItem('none', 'keine bekannt', 1), alItem('km', 'Jodhaltige Kontrastmittel (Urtikaria 2019)', 2)]);
+  const out = reconcilePatient(p);
+  const none = alById(out, 'none').reconcile;
+  assert.notEqual(none.role, 'superseded');
+  assert.equal(none.defaultTicked, false);
+  assert.deepEqual(none.contradicts, ['Jodhaltige Kontrastmittel']);
+  assert.equal(role(alById(out, 'km')), 'current', 'the documented allergy is untouched');
+});
+
+test('a "keine bekannt" that is older than every documented allergy is marked outdated', () => {
+  const p = withAllergies([DISCHARGE, OLD_DISCHARGE], [alItem('none', 'keine bekannt', 2), alItem('km', 'Kontrastmittel (Urtikaria)', 1)]);
+  const none = alById(reconcilePatient(p), 'none').reconcile;
+  assert.equal(none.role, 'superseded');
+  assert.match(none.reason, /later/i);
+});
+
+test('an undated "keine bekannt" is treated as contradicting (safe direction), and a lone statement is left alone', () => {
+  const undated = withAllergies([['Entlassbrief', null, 1], DISCHARGE], [alItem('none', 'keine bekannt', 1), alItem('km', 'Kontrastmittel', 2)]);
+  assert.equal(alById(reconcilePatient(undated), 'none').reconcile.defaultTicked, false);
+  const lone = withAllergies([DISCHARGE], [alItem('none', 'keine bekannt', 1)]);
+  assert.equal(alById(reconcilePatient(lone), 'none').reconcile, undefined);
+});
+
+test('real Brunnhuber output: three contrast-agent wordings collapse to one, and "keine bekannt" is flagged as contradicting', () => {
+  const p = reconcilePatient(JSON.parse(readFileSync(new URL('../fixtures/brunnhuber-merged.json', import.meta.url), 'utf8'))[0]);
+  assert.equal(p.allergies.length, 4);
+  const current = p.allergies.filter((a) => role(a) !== 'superseded');
+  assert.equal(current.length, 2);
+  const none = current.find((a) => /keine bekannt/i.test(a.text));
+  assert.equal(none.reconcile.defaultTicked, false);
+  assert.ok(none.reconcile.contradicts.some((l) => /kontrastmittel/i.test(l)));
+  assert.equal(current.filter((a) => allergenKey(a.text) === 'contrast-agent').length, 1);
+});
+
+test('real Kowalski output: the two Metamizol wordings and the two plaster lines group, nothing is hidden by a shared "NEU" prefix', () => {
+  const p = reconcilePatient(JSON.parse(readFileSync(new URL('../fixtures/kowalski-merged.json', import.meta.url), 'utf8'))[0]);
+  assert.equal(p.allergies.length, 4);
+  const current = p.allergies.filter((a) => role(a) !== 'superseded');
+  assert.equal(current.length, 2);
+  assert.ok(current.some((a) => /Metamizol/.test(a.text)));
+  assert.ok(current.some((a) => /Pflaster/.test(a.text)));
+  assert.equal(current.some((a) => a.reconcile?.defaultTicked === false), false, 'no "keine bekannt" involved');
 });

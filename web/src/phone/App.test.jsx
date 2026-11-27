@@ -163,9 +163,22 @@ describe('copying whole sections and the whole report', () => {
     const text = copyText.mock.calls.at(-1)[0];
     expect(text.startsWith('Walter Brunnhuber, born 1946-03-04\n\nDiagnoses\n- Hyperkaliämie, behoben (resolved)')).toBe(true);
     expect(text).toContain('\n\nMedications\n- Sacubitril/Valsartan 24/26 mg, 1-0-1-0 (new)');
-    expect(text).toContain('\n\nAllergies\n- jodhaltiges Kontrastmittel\n- keine bekannt');
+    expect(text).toContain('\n\nAllergies\n- jodhaltiges Kontrastmittel\n\n');
+    expect(text).not.toContain('- keine bekannt'); // the allergy list lacks it; the please-check note still quotes it
     expect(text).toContain('\n\nPlease check\n- Documents disagree about allergies');
     expect(text).not.toContain('Anton Sedlmair');
+  });
+
+  it('does not pre-tick "keine bekannt" next to a documented allergy, marks it, and lets the doctor tick it', async () => {
+    render(<App />);
+    await readDocuments();
+    const none = card().getByLabelText('keine bekannt');
+    expect(none.checked).toBe(false);
+    expect(card().getByText(/contradicts documented allergy: jodhaltiges kontrastmittel/i)).toBeTruthy();
+    expect(card().getByLabelText('jodhaltiges Kontrastmittel').checked).toBe(true);
+    fireEvent.click(none);
+    fireEvent.click(card().getByRole('button', { name: /^copy report$/i }));
+    expect(copyText.mock.calls.at(-1)[0]).toContain('- keine bekannt');
   });
 
   it('shows Copied on the report button after copying', async () => {

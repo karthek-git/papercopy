@@ -5,21 +5,12 @@
 // mean the same thing, picks the current one, and marks the others as superseded (item.reconcile).
 // Nothing is ever deleted: superseded entries stay available, unticked.
 import { parseSchedule } from './rules.js';
+import { plain } from './text.js';
+import { allergenKey, allergenLabel, isNoKnownAllergy } from './allergies.js';
 
 // ---------- shared helpers ----------
 
 const norm = (s) => (s == null ? null : String(s).toLowerCase().replace(/\s+/g, '').replace(/,/g, '.').replace(/[–—]/g, '-'));
-
-/** Lowercase, accents and ß removed, whitespace collapsed. */
-function plain(text) {
-  return String(text ?? '')
-    .normalize('NFKD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/ß/g, 'ss')
-    .toLowerCase()
-    .replace(/\s+/g, ' ')
-    .trim();
-}
 
 /** 2 = discharge letter or doctor's report, 1 = plan / ER form / fax / other, 0 = unknown document. */
 export function docTier(type) {
@@ -316,6 +307,48 @@ function reconcileFollowups(patient) {
   return annotation;
 }
 
+// ---------- allergies ----------
+
+// Safety first: an allergy is never aged out, and a "keine bekannt" statement never cancels a documented
+// allergy. Same allergen in several documents -> grouped (newest authoritative entry is current).
+function reconcileAllergies(patient) {
+  const items = patient.allergies ?? [];
+  const annotation = reconcileGroups(patient, 'allergies', {
+    keyOf: (a) => (isNoKnownAllergy(a.text) ? 'no-known-allergy' : allergenKey(a.text)),
+    differs: () => false,
+    summary: () => '',
+  });
+
+  const positives = items.filter((a) => !isNoKnownAllergy(a.text) && allergenKey(a.text));
+  if (positives.length === 0) return annotation;
+  const positiveRanks = positives.map((a) => ({ a, rank: rankOf(patient, a) }));
+
+  for (const negative of items.filter((a) => isNoKnownAllergy(a.text))) {
+    const existing = annotation.get(negative.id);
+    if (existing?.role === 'superseded') continue; // an older repeat of the statement
+    const rank = rankOf(patient, negative);
+    const base = existing ?? { role: 'current', key: 'no-known-allergy', docLabel: docLabel(rank.doc), alsoIn: 0, conflicts: [] };
+    const olderOrUnknown = positiveRanks.filter((p) => p.rank.date === '' || rank.date === '' || p.rank.date <= rank.date);
+    if (olderOrUnknown.length > 0) {
+      const labels = new Map();
+      for (const { a } of olderOrUnknown) {
+        const key = allergenKey(a.text);
+        if (!labels.has(key) || annotation.get(a.id)?.role !== 'superseded') labels.set(key, allergenLabel(a.text));
+      }
+      annotation.set(negative.id, { ...base, defaultTicked: false, contradicts: [...labels.values()] });
+    } else {
+      annotation.set(negative.id, {
+        ...base,
+        role: 'superseded',
+        supersededBy: null,
+        sameDocument: false,
+        reason: 'an allergy was documented later',
+      });
+    }
+  }
+  return annotation;
+}
+
 // ---------- entry points ----------
 
 /**
@@ -328,6 +361,7 @@ export function reconcilePatient(patient) {
     medications: apply(patient.medications, reconcileMedications(patient)),
     diagnoses: apply(patient.diagnoses, reconcileDiagnoses(patient)),
     followups: apply(patient.followups, reconcileFollowups(patient)),
+    allergies: apply(patient.allergies, reconcileAllergies(patient)),
   };
 }
 

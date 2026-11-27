@@ -49,6 +49,9 @@ export default function ItemRow({ kind, item, checked, onToggle, onShowScan }) {
             {item.reconcile.sameDocument ? 'Repeated' : 'Outdated'} · {item.reconcile.docLabel}{item.reconcile.reason ? ` (${item.reconcile.reason})` : ''}
           </span>
         )}
+        {item.reconcile?.contradicts?.length > 0 && (
+          <span className="chip chip--warning"><Icon name="warning" size={14} />Contradicts documented allergy: {item.reconcile.contradicts.join(', ')}</span>
+        )}
         {item.reconcile?.role === 'current' && item.reconcile.alsoIn > 0 && (
           <span className="chip">also in {item.reconcile.alsoIn} other {item.reconcile.alsoIn === 1 ? 'document' : 'documents'}</span>
         )}

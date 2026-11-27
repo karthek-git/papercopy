@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { toFhirBundle } from '@shared/fhir.js';
+import { isNoKnownAllergy } from '@shared/allergies.js';
 import { usePcSession } from './usePcSession.js';
 import PairingQr from './PairingQr.jsx';
 import ResultView from './ResultView.jsx';
@@ -7,7 +8,6 @@ import DiffPanel from './DiffPanel.jsx';
 import Icon from '../ui/Icon.jsx';
 import '../styles.css';
 
-const NO_ALLERGY = /keine\s+(bekannt|allergie)|\bnka\b/i;
 
 async function readDump() {
   try {
@@ -28,7 +28,7 @@ function notWritten(payload) {
   return payload.patients.flatMap((p) => [
     ...p.followups.map((i) => `${p.name}: ${i.text}`),
     ...p.freetext.map((i) => `${p.name}: ${i.text}`),
-    ...p.allergies.filter((i) => NO_ALLERGY.test(i.text)).map((i) => `${p.name}: ${i.text}`),
+    ...p.allergies.filter((i) => isNoKnownAllergy(i.text)).map((i) => `${p.name}: ${i.text}`),
   ]);
 }
 

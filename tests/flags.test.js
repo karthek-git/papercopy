@@ -146,3 +146,16 @@ test('a reconciliation conflict on a diagnosis becomes a please-check flag namin
   assert.match(flag.message, /please check/i);
   assert.deepEqual(flag.itemIds.sort(), [d.id, 'dx99'].sort());
 });
+
+test('the allergy conflict message names each allergen once, not every wording of it', () => {
+  const p = byName('Brunnhuber');
+  p.allergies = [
+    { id: 'n', text: 'keine bekannt', source: { page: 1, bbox: null, handwritten: false }, confidence: 0.9 },
+    { id: 'k1', text: 'Jodhaltige Kontrastmittel (Urtikaria 2019) – Koronarangiographie unter Prämedikation (Prednisolon/Clemastin) komplikationslos.', source: { page: 3, bbox: null, handwritten: false }, confidence: 0.9, reconcile: { role: 'current', key: 'contrast-agent', docLabel: 'x', alsoIn: 2, conflicts: [] } },
+    { id: 'k2', text: 'Kontrastmittel (jodhaltig)', source: { page: 4, bbox: null, handwritten: false }, confidence: 0.9, reconcile: { role: 'superseded', key: 'contrast-agent', supersededBy: 'k1', docLabel: 'y', sameDocument: false } },
+    { id: 'k3', text: 'KM (Urtikaria 2019)', source: { page: 4, bbox: null, handwritten: false }, confidence: 0.9, reconcile: { role: 'superseded', key: 'contrast-agent', supersededBy: 'k1', docLabel: 'z', sameDocument: false } },
+  ];
+  const flag = safetyFlags(p).find((f) => f.id === 'allergy-conflict');
+  assert.equal(flag.message, 'Documents disagree about allergies (Jodhaltige Kontrastmittel vs "keine bekannt"), please check.');
+  assert.deepEqual(flag.itemIds.sort(), ['k1', 'n']);
+});

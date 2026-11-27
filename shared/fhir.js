@@ -1,11 +1,11 @@
 import { parseSchedule } from './rules.js';
+import { isNoKnownAllergy } from './allergies.js';
 
 const CLINICAL = 'http://terminology.hl7.org/CodeSystem/condition-clinical';
 const VERIFICATION = 'http://terminology.hl7.org/CodeSystem/condition-ver-status';
 const ALLERGY_CLINICAL = 'http://terminology.hl7.org/CodeSystem/allergyintolerance-clinical';
 const ALLERGY_VERIFICATION = 'http://terminology.hl7.org/CodeSystem/allergyintolerance-verification';
 const SOURCE_PAGE = 'urn:paper-to-pc:source-page';
-const NO_ALLERGY = /keine\s+(bekannt|allergie)|\bnka\b|no known allerg/i;
 const SLOTS = [['morning', 'MORN'], ['noon', 'NOON'], ['evening', 'EVE'], ['night', 'NIGHT']];
 
 const coding = (system, code) => ({ coding: [{ system, code }] });
@@ -96,7 +96,7 @@ export function toFhirBundle(patient, confirmedIds, meta) {
 
   pick(patient.diagnoses).forEach((i) => add(conditionFor(i, patientUrl)));
   pick(patient.medications).forEach((i) => add(medicationFor(i, patientUrl)));
-  pick(patient.allergies).filter((i) => !NO_ALLERGY.test(i.text)).forEach((i) => add(allergyFor(i, patientUrl)));
+  pick(patient.allergies).filter((i) => !isNoKnownAllergy(i.text)).forEach((i) => add(allergyFor(i, patientUrl)));
 
   const clinical = entries.slice(1);
   if (clinical.length > 0) {

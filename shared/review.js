@@ -87,7 +87,7 @@ export function formatReportText(patient, selectedIds, flags = []) {
 export function initialSelection(patient) {
   return CATEGORIES.flatMap((key) =>
     (patient[key] ?? [])
-      .filter((i) => i.confidence >= LOW_CONFIDENCE && i.reconcile?.role !== 'superseded')
+      .filter((i) => i.confidence >= LOW_CONFIDENCE && i.reconcile?.role !== 'superseded' && i.reconcile?.defaultTicked !== false)
       .map((i) => i.id));
 }
 

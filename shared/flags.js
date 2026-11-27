@@ -1,6 +1,7 @@
+import { allergenLabel, isNoKnownAllergy } from './allergies.js';
+
 // Safety flags: "please check" prompts only. Never treatment advice.
 
-const NO_ALLERGY = /keine\s+(bekannt|allergie)|\bnka\b|no known allerg/i;
 const NSAIDS = /ibuprofen|diclofenac|naproxen/i;
 const ANTICOAGULANTS = /apixaban|rivaroxaban|edoxaban|dabigatran|phenprocoumon/i;
 
@@ -13,14 +14,18 @@ export function safetyFlags(patient) {
   const meds = patient.medications ?? [];
 
   const allergies = patient.allergies ?? [];
-  const negative = allergies.filter((a) => NO_ALLERGY.test(a.text));
-  const positive = allergies.filter((a) => !NO_ALLERGY.test(a.text));
+  const negative = allergies.filter((a) => isNoKnownAllergy(a.text) && a.reconcile?.role !== 'superseded');
+  const positive = allergies.filter((a) => !isNoKnownAllergy(a.text));
   if (negative.length > 0 && positive.length > 0) {
+    // Name each allergen once (the current entry of each group), not every wording of it.
+    const shown = positive.filter((a) => a.reconcile?.role !== 'superseded');
+    const listed = shown.length > 0 ? shown : positive;
+    const names = [...new Set(listed.map((a) => allergenLabel(a.text)))];
     flags.push({
       id: 'allergy-conflict',
       severity: 'check',
-      message: `Documents disagree about allergies (${positive.map((a) => a.text).join(', ')} vs "${negative[0].text}"), please check.`,
-      itemIds: [...positive, ...negative].map((a) => a.id),
+      message: `Documents disagree about allergies (${names.join(', ')} vs "${negative[0].text}"), please check.`,
+      itemIds: [...listed, ...negative].map((a) => a.id),
     });
   }
 

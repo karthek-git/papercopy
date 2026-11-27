@@ -30,7 +30,7 @@ pair. Only a link from the same server is accepted, and the key is kept in memor
 To install it like an app on the iPhone: open the page in Safari, Share > Add to Home Screen. It then
 opens full screen, straight into scanning.
 
-## Reconciliation across documents (medications, diagnoses, follow-ups)
+## Reconciliation across documents (medications, diagnoses, follow-ups, allergies)
 
 A stack often holds several medication lists written at different times: an old stay, a fax, an ER form,
 the latest discharge letter, and a printed plan that may be outdated. After reading, medicines are
@@ -66,8 +66,20 @@ letter, or when it comes from an ER form, fax or plan older than that letter. Co
 Zunahme ... ") are never aged out. Sample results: Brunnhuber 34 diagnoses -> 12 conditions and 12
 follow-ups -> 5; Kowalski 21 -> 15 diagnoses and 10 -> 7 follow-ups.
 
-Not reconciled yet: allergies (the "documents disagree" warning stays as it is), and a medicine that a
-later plan lists but the discharge letter does not. Details nested inside another line (for example the
+**Allergies** get the most conservative treatment, because an allergy must never be hidden by mistake:
+
+- The same allergen written differently in several documents ("Jodhaltige Kontrastmittel", "KM
+  (Urtikaria 2019)", "Kontrastmittel (jodhaltig)") is grouped, and the entry from the newest discharge letter
+  or report is the current one. A status prefix such as "NEU:" and suffixes such as "-Unverträglichkeit" are
+  ignored, and unrelated allergies never share a name.
+- An allergy is **never aged out**: if the newest letter is silent about an allergy documented earlier, it
+  stays current.
+- A **"keine bekannt"** statement never cancels a documented allergy. If any documented allergy is older, the
+  same date or undated, the statement stays visible but is **not pre-ticked** and is marked "Contradicts
+  documented allergy: ...", and the "documents disagree" warning stays. A copied report then lists the
+  allergy, not both. If every documented allergy is *newer* than the statement, it is marked outdated.
+
+Not reconciled yet: a medicine that a later plan lists but the discharge letter does not. Details nested inside another line (for example the
 kidney stage inside an acute kidney injury line) are not pulled out.
 
 ## Copying
