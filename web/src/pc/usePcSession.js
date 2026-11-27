@@ -1,3 +1,4 @@
+import { t } from '@shared/i18n.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { decryptJson, generateKey } from '@shared/crypto.js';
 
@@ -25,7 +26,7 @@ export function usePcSession() {
     (async () => {
       if (!globalThis.crypto?.subtle) {
         statusRef.current = 'error';
-        setState((s) => ({ ...s, status: 'error', error: 'This page needs HTTPS (or localhost) to encrypt data. Open it over HTTPS.' }));
+        setState((s) => ({ ...s, status: 'error', error: t('pc.https') }));
         return;
       }
       const key = await generateKey();
@@ -53,11 +54,11 @@ export function usePcSession() {
           statusRef.current = 'received';
           setState((s) => ({ ...s, status: 'received', payload, error: null }));
         } catch {
-          fail('Could not decrypt, please rescan');
+          fail(t('pc.decrypt'));
         }
       };
-      ws.onerror = () => { if (statusRef.current === 'waiting') fail('Could not reach the relay server'); };
-      ws.onclose = () => { if (!cancelled && statusRef.current === 'waiting') fail('The connection to the relay was lost, please start a new scan'); };
+      ws.onerror = () => { if (statusRef.current === 'waiting') fail(t('pc.relayDown')); };
+      ws.onclose = () => { if (!cancelled && statusRef.current === 'waiting') fail(t('pc.relayLost')); };
     })();
 
     return () => {

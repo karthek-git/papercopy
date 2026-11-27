@@ -3,13 +3,15 @@ import KeyboardActions from './KeyboardActions.jsx';
 import Icon from '../ui/Icon.jsx';
 import CopyButton from '../ui/CopyButton.jsx';
 import { formatReportText, formatSectionText } from '@shared/review.js';
+import { flagMessage } from '@shared/flags.js';
+import { t } from '@shared/i18n.js';
 
 const SECTIONS = [
-  ['Diagnoses', 'diagnosis', 'diagnoses'],
-  ['Medications', 'medication', 'medications'],
-  ['Allergies', 'allergy', 'allergies'],
-  ['Follow-ups', 'followup', 'followups'],
-  ['Other', 'freetext', 'freetext'],
+  ['sec.diagnoses', 'diagnosis', 'diagnoses'],
+  ['sec.medications', 'medication', 'medications'],
+  ['sec.allergies', 'allergy', 'allergies'],
+  ['sec.followups', 'followup', 'followups'],
+  ['sec.freetext', 'freetext', 'freetext'],
 ];
 
 export function initials(name) {
@@ -38,7 +40,7 @@ export default function PatientCard({ patient, selectedIds, onToggle, flags, onS
         <span className="avatar" aria-hidden="true">{initials(patient.name)}</span>
         <div className="card__title">
           <h2>{patient.name}</h2>
-          <p className="muted">Born {patient.dob ?? 'unknown'}</p>
+          <p className="muted">{t('born', { dob: patient.dob ?? t('common.unknown') })}</p>
         </div>
       </div>
       <div className="card__actions">
@@ -47,27 +49,27 @@ export default function PatientCard({ patient, selectedIds, onToggle, flags, onS
           disabled={selectedIds.length === 0}
           getText={() => formatReportText(patient, selectedIds, flags)}
         >
-          Copy report
+          {t('card.copyReport')}
         </CopyButton>
       </div>
       {flags.length > 0 && (
         <div className="banner banner--warning">
           <Icon name="warning" />
           <div>
-            <h3>Please check</h3>
-            <ul>{flags.map((f) => <li key={f.id}>{f.message}</li>)}</ul>
+            <h3>{t('card.check')}</h3>
+            <ul>{flags.map((f) => <li key={f.id}>{flagMessage(f)}</li>)}</ul>
           </div>
         </div>
       )}
-      {SECTIONS.map(([title, kind, key]) => (patient[key]?.length ? (
+      {SECTIONS.map(([titleKey, kind, key]) => (patient[key]?.length ? (
         <div key={key}>
           <div className="section-head">
-            <h3 className="section-title">{title}</h3>
+            <h3 className="section-title">{t(titleKey)}</h3>
             <CopyButton
               disabled={!patient[key].some((item) => selected.has(item.id))}
               getText={() => formatSectionText(kind, patient[key].filter((item) => selected.has(item.id)))}
             >
-              Copy section
+              {t('card.copySection')}
             </CopyButton>
           </div>
           <ul className="items">
@@ -76,7 +78,7 @@ export default function PatientCard({ patient, selectedIds, onToggle, flags, onS
           {patient[key].some((item) => item.reconcile?.role === 'superseded') && (
             <details className="earlier">
               <summary>
-                Earlier or outdated entries ({patient[key].filter((item) => item.reconcile?.role === 'superseded').length})
+                {t('card.earlier', { count: patient[key].filter((item) => item.reconcile?.role === 'superseded').length })}
               </summary>
               <ul className="items">
                 {patient[key].filter((item) => item.reconcile?.role === 'superseded').map(renderItem(kind))}

@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { useModal } from '../ui/useModal.js';
+import { t } from '@shared/i18n.js';
 import Icon from '../ui/Icon.jsx';
 
 export default function ScanViewer({ images, page, bbox, onClose }) {
@@ -11,16 +12,16 @@ export default function ScanViewer({ images, page, bbox, onClose }) {
     <dialog
       ref={ref}
       className="viewer"
-      aria-label={`Scan page ${page}`}
+      aria-label={t('viewer.label', { page })}
       onCancel={(e) => { e.preventDefault(); onClose(); }}
     >
       <div className="viewer__bar">
-        <button type="button" className="icon-btn" onClick={onClose} aria-label="Close"><Icon name="close" /></button>
-        <h2>Page {page}</h2>
+        <button type="button" className="icon-btn" onClick={onClose} aria-label={t('common.close')}><Icon name="close" /></button>
+        <h2>{t('page.label', { page })}</h2>
       </div>
       {image ? (
         <div className="viewer__page">
-          <img src={image.previewUrl} alt={`Page ${page}`} />
+          <img src={image.previewUrl} alt={t('page.label', { page })} />
           {box && (
             <div
               className="viewer__box"
@@ -28,7 +29,7 @@ export default function ScanViewer({ images, page, bbox, onClose }) {
             />
           )}
         </div>
-      ) : <p className="muted" style={{ margin: 16 }}>This page is no longer available.</p>}
+      ) : <p className="muted" style={{ margin: 16 }}>{t('viewer.gone')}</p>}
     </dialog>
   );
 }

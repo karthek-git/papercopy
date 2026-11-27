@@ -605,3 +605,15 @@ dialog.dialog .btn--block + .field { margin-top: 16px; }
 .fab-bar--scan .strip:empty { display: none; }
 .fab-bar--scan .fab-bar__buttons { display: flex; justify-content: center; align-items: center; gap: 16px; }
 .livescan { padding-bottom: 190px; }
+
+/* ---------- Language picker (top app bar) ---------- */
+.top-app-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.lang-select select {
+  min-height: 40px;
+  padding: 0 28px 0 12px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-shape-full);
+  background: var(--md-sys-color-surface);
+  color: var(--md-sys-color-on-surface);
+  font: var(--md-label-large);
+}

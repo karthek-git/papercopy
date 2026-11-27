@@ -1,4 +1,5 @@
 import jsQR from 'jsqr';
+import { t } from '@shared/i18n.js';
 
 /** Reads one QR code from RGBA pixels. Returns its text, or null when there is none. */
 export function decodeQr(data, width, height) {
@@ -7,9 +8,9 @@ export function decodeQr(data, width, height) {
 }
 
 function describeCameraError(error) {
-  if (error?.name === 'NotAllowedError') return 'Camera permission denied. Allow the camera for this site, or paste the link instead.';
-  if (error?.name === 'NotFoundError' || error?.name === 'OverconstrainedError') return 'No camera available. Paste the link instead.';
-  return 'Could not start the camera. Paste the link instead.';
+  if (error?.name === 'NotAllowedError') return t('err.qrDenied');
+  if (error?.name === 'NotFoundError' || error?.name === 'OverconstrainedError') return t('err.qrNoCamera');
+  return t('err.qrStart');
 }
 
 /**
@@ -18,7 +19,7 @@ function describeCameraError(error) {
  */
 export async function startQrScanner({ container, onText }) {
   if (!navigator.mediaDevices?.getUserMedia) {
-    throw new Error(window.isSecureContext ? 'No camera available. Paste the link instead.' : 'The camera needs HTTPS (or localhost). Paste the link instead.');
+    throw new Error(window.isSecureContext ? t('err.qrNoCamera') : t('err.qrNeedsHttps'));
   }
   let stream;
   try {

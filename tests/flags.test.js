@@ -159,3 +159,23 @@ test('the allergy conflict message names each allergen once, not every wording o
   assert.equal(flag.message, 'Documents disagree about allergies (Jodhaltige Kontrastmittel vs "keine bekannt"), please check.');
   assert.deepEqual(flag.itemIds.sort(), ['k1', 'n']);
 });
+
+test('every flag carries a code and params so the screen can show it in the current language', async () => {
+  const { flagMessage } = await import('../shared/flags.js');
+  const { setLanguage } = await import('../shared/i18n.js');
+  const patient = byName('Brunnhuber');
+  const flags = safetyFlags(patient);
+  assert.ok(flags.length > 0);
+  for (const f of flags) {
+    assert.equal(typeof f.code, 'string');
+    assert.equal(typeof f.params, 'object');
+    assert.equal(flagMessage(f), f.message, 'English text matches the stored message');
+  }
+  const empty = safetyFlags({ id: 'p9', name: 'Erika Mustermann', diagnoses: [], medications: [], allergies: [], followups: [], freetext: [] });
+  assert.equal(empty[0].code, 'nothingExtracted');
+  setLanguage('de');
+  assert.equal(flagMessage(empty[0]), 'Für Erika Mustermann wurde nichts gelesen, bitte den Scan prüfen.');
+  assert.equal(flagMessage({ code: 'nsaidAnticoagulant', params: {} }), 'Ein NSAR und ein Antikoagulans sind beide aufgeführt und nicht abgesetzt, bitte prüfen.');
+  assert.equal(flagMessage({ message: 'Old flag without a code' }), 'Old flag without a code');
+  setLanguage('en');
+});

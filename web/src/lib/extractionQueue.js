@@ -1,3 +1,4 @@
+import { t } from '@shared/i18n.js';
 import { mergeBatches } from '@shared/merge.js';
 
 /**
@@ -74,7 +75,7 @@ export class ExtractionQueue {
     this.flush();
     await this.#idle();
     const failed = this.#batches.find((b) => b.status === 'failed');
-    if (failed) throw new Error(failed.error || 'A batch failed');
+    if (failed) throw new Error(failed.error || t('err.batchFailed'));
     const done = this.#batches.filter((b) => b.status === 'done').sort((a, b) => a.offset - b.offset);
     return { patients: mergeBatches(done.map((b) => b.result)), provider: done[0]?.result.provider ?? null };
   }

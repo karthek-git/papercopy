@@ -4,6 +4,8 @@ import { safetyFlags } from '@shared/flags.js';
 import { confirmedPayload, initialSelection } from '@shared/review.js';
 import { analyzePages, filterExcludedPages } from '@shared/pages.js';
 import { reconcilePatients } from '@shared/reconcile.js';
+import { t } from '@shared/i18n.js';
+import { I18nProvider, LanguageSelect, useI18n } from '../i18n/I18nProvider.jsx';
 import { clearKeyboard, isNativeScanner, scanWithNativeScanner } from '@shared/bridge.js';
 import { extract, fetchHealth } from '../lib/api.js';
 import { resizeImage } from '../lib/resizeImage.js';
@@ -24,7 +26,8 @@ import '../styles.css';
 
 const makeQueue = () => new ExtractionQueue({ extract: (images, options) => extract(images, options), batchSize: 3, concurrency: 2 });
 
-export default function App() {
+function PhoneApp() {
+  useI18n(); // re-render everything below when the language changes
   const pairing = usePairing();
   const [queue, setQueue] = useState(makeQueue);
   const [queueState, setQueueState] = useState({ added: 0, sent: 0, batches: [] });
@@ -98,7 +101,7 @@ export default function App() {
   async function readDocuments() {
     setError(null);
     if (queue.state().added === 0) {
-      setError('Scan or choose at least one page first');
+      setError(t('capture.needPage'));
       setStep('capture');
       return;
     }
@@ -192,6 +195,7 @@ export default function App() {
     <main className="app">
       <header className="top-app-bar">
         <h1>Paper-to-PC</h1>
+        <LanguageSelect />
       </header>
       {tab === 'pair' && <PairTab paired={pairing.paired} onPair={handlePair} onDisconnect={pairing.forget} />}
       {tab === 'scan' && (
@@ -199,10 +203,10 @@ export default function App() {
           {step === 'reading' && (
             <section className="card reading">
               <div className="progress" aria-hidden="true" />
-              <h2>Reading documents</h2>
+              <h2>{t('reading.title')}</h2>
               <p role="status" className="supporting">
-                Reading documents…
-                {queueState.batches.length > 0 && ` batch ${queueState.batches.filter((b) => b.status === 'done').length} of ${queueState.batches.length} done`}
+                {t('reading.status')}
+                {queueState.batches.length > 0 && t('reading.progress', { done: queueState.batches.filter((b) => b.status === 'done').length, total: queueState.batches.length })}
               </p>
             </section>
           )}
@@ -267,10 +271,10 @@ export default function App() {
             <>
               <div className="banner banner--success">
                 <Icon name="check" />
-                <p role="status">Sent. The photos and results were cleared from this page.</p>
+                <p role="status">{t('sent.text')}</p>
               </div>
               <button type="button" className="btn btn--filled btn--icon-lead" onClick={startNewScan}>
-                <Icon name="camera" size={18} />New scan
+                <Icon name="camera" size={18} />{t('home.newScan')}
               </button>
             </>
           )}
@@ -279,14 +283,22 @@ export default function App() {
       {!(tab === 'scan' && step === 'scan') && <NavigationBar tab={tab} onChange={setTab} paired={pairing.paired} />}
       {confirmNew && (
         <ConfirmDialog
-          title="Start a new scan?"
-          text="The pages and results on this screen will be cleared. Anything already sent to the PC is not affected."
-          confirmLabel="Start new scan"
+          title={t('confirmNew.title')}
+          text={t('confirmNew.text')}
+          confirmLabel={t('confirmNew.ok')}
           onConfirm={() => { setConfirmNew(false); startNewScan(); }}
           onCancel={() => setConfirmNew(false)}
         />
       )}
       {viewer && <ScanViewer images={images} page={viewer.page} bbox={viewer.bbox} onClose={() => setViewer(null)} />}
     </main>
+  );
+}
+
+export default function App() {
+  return (
+    <I18nProvider>
+      <PhoneApp />
+    </I18nProvider>
   );
 }

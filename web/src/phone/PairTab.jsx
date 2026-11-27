@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { startQrScanner } from '../lib/qrScan.js';
+import { t } from '@shared/i18n.js';
 import Icon from '../ui/Icon.jsx';
 
 /** The PC tab: pair with the hospital PC (scan its QR code or paste its link), or disconnect. Independent of scanning. */
@@ -52,12 +53,12 @@ export default function PairTab({ paired, onPair, onDisconnect }) {
         <div className="card__header">
           <span className="avatar" aria-hidden="true"><Icon name="check" /></span>
           <div className="card__title">
-            <h2>Paired with a PC</h2>
-            <p className="muted">You can send confirmed results to the PC.</p>
+            <h2>{t('pair.pairedTitle')}</h2>
+            <p className="muted">{t('pair.pairedText')}</p>
           </div>
         </div>
-        <p className="supporting">The pairing stays in this app's memory only. It ends when you disconnect or close the app.</p>
-        <button type="button" className="btn btn--outlined" style={{ marginTop: 12 }} onClick={onDisconnect}>Disconnect</button>
+        <p className="supporting">{t('pair.pairedNote')}</p>
+        <button type="button" className="btn btn--outlined" style={{ marginTop: 12 }} onClick={onDisconnect}>{t('pair.disconnect')}</button>
       </section>
     );
   }
@@ -67,21 +68,21 @@ export default function PairTab({ paired, onPair, onDisconnect }) {
       <div className="card__header">
         <span className="avatar" aria-hidden="true"><Icon name="qr" /></span>
         <div className="card__title">
-          <h2>Not paired with a PC</h2>
-          <p className="muted">Optional. Scanning and copying work without it.</p>
+          <h2>{t('pair.notPairedTitle')}</h2>
+          <p className="muted">{t('pair.optional')}</p>
         </div>
       </div>
-      <p className="supporting">Open the Paper-to-PC page on the hospital PC, then scan its QR code or paste its link.</p>
+      <p className="supporting">{t('pair.intro')}</p>
       <div ref={stage} className="pairscan" hidden={!scanning} />
       {!scanning ? (
         <button type="button" className="btn btn--tonal btn--block btn--icon-lead" style={{ marginTop: 12 }} onClick={scan}>
-          <Icon name="qr" size={18} />Scan the QR code
+          <Icon name="qr" size={18} />{t('pair.scanQr')}
         </button>
       ) : (
-        <button type="button" className="btn btn--text" onClick={stopScanner}>Stop scanning</button>
+        <button type="button" className="btn btn--text" onClick={stopScanner}>{t('pair.stop')}</button>
       )}
       <label className="field" style={{ marginTop: 16 }}>
-        <span>Or paste the link</span>
+        <span>{t('pair.orPaste')}</span>
         <input
           type="text"
           inputMode="url"
@@ -90,12 +91,12 @@ export default function PairTab({ paired, onPair, onDisconnect }) {
           spellCheck="false"
           value={link}
           onChange={(e) => { setLink(e.target.value); setError(null); }}
-          aria-label="Pairing link"
+          aria-label={t('pair.linkLabel')}
           placeholder="https://…/phone.html?s=…"
         />
       </label>
       {error && <p className="error-text" role="alert">{error}</p>}
-      <button type="button" className="btn btn--filled" onClick={() => submit(link)} disabled={link.trim() === ''}>Pair</button>
+      <button type="button" className="btn btn--filled" onClick={() => submit(link)} disabled={link.trim() === ''}>{t('pair.submit')}</button>
     </section>
   );
 }

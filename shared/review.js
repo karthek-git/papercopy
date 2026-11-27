@@ -1,4 +1,6 @@
 // Pure helpers for the review screen. No DOM, no Node-only APIs.
+import { flagMessage } from './flags.js';
+import { statusLabel, t } from './i18n.js';
 
 const CATEGORIES = ['diagnoses', 'medications', 'allergies', 'followups', 'freetext'];
 const LOW_CONFIDENCE = 0.7;
@@ -6,10 +8,10 @@ const LOW_CONFIDENCE = 0.7;
 const clean = (v) => (v === undefined || v === null ? '' : String(v));
 
 function diagnosisSuffix(item) {
-  if (item.certainty === 'excluded') return 'excluded';
-  if (item.certainty === 'suspected') return 'suspected';
-  if (item.status === 'resolved') return 'resolved';
-  if (item.status === 'history' || item.certainty === 'history') return 'history';
+  if (item.certainty === 'excluded') return statusLabel('excluded');
+  if (item.certainty === 'suspected') return statusLabel('suspected');
+  if (item.status === 'resolved') return statusLabel('resolved');
+  if (item.status === 'history' || item.certainty === 'history') return statusLabel('history');
   return '';
 }
 
@@ -18,12 +20,12 @@ function medicationText(item) {
   const text = [head, clean(item.scheduleRaw)].filter(Boolean).join(', ');
   switch (item.status) {
     case 'changed':
-      return item.change ? `${text} (changed: ${item.change.from} -> ${item.change.to})` : `${text} (changed)`;
+      return item.change ? `${text} (${t('copy.changedFromTo', { from: item.change.from, to: item.change.to })})` : `${text} (${t('copy.changed')})`;
     case 'stopped':
     case 'paused':
     case 'temporary':
     case 'new':
-      return `${text} (${item.status})`;
+      return `${text} (${statusLabel(item.status)})`;
     default:
       return text;
   }
@@ -42,11 +44,11 @@ export function formatItemText(kind, item, { label = true } = {}) {
       return suffix ? `${clean(item.text)} (${suffix})` : clean(item.text);
     }
     case 'allergy':
-      return label ? `Allergy: ${clean(item.text)}` : clean(item.text);
+      return label ? t('copy.allergy', { text: clean(item.text) }) : clean(item.text);
     case 'followup':
-      return label ? `Follow-up: ${clean(item.text)}` : clean(item.text);
+      return label ? t('copy.followup', { text: clean(item.text) }) : clean(item.text);
     default:
-      return label ? `Note: ${clean(item.text)}` : clean(item.text);
+      return label ? t('copy.note', { text: clean(item.text) }) : clean(item.text);
   }
 }
 
@@ -56,11 +58,11 @@ export function formatSectionText(kind, items) {
 }
 
 const REPORT_SECTIONS = [
-  ['Diagnoses', 'diagnosis', 'diagnoses'],
-  ['Medications', 'medication', 'medications'],
-  ['Allergies', 'allergy', 'allergies'],
-  ['Follow-ups', 'followup', 'followups'],
-  ['Other', 'freetext', 'freetext'],
+  ['sec.diagnoses', 'diagnosis', 'diagnoses'],
+  ['sec.medications', 'medication', 'medications'],
+  ['sec.allergies', 'allergy', 'allergies'],
+  ['sec.followups', 'followup', 'followups'],
+  ['sec.freetext', 'freetext', 'freetext'],
 ];
 
 /**
@@ -71,15 +73,15 @@ const REPORT_SECTIONS = [
 export function formatReportText(patient, selectedIds, flags = []) {
   const selected = new Set(selectedIds);
   const blocks = [];
-  for (const [title, kind, key] of REPORT_SECTIONS) {
+  for (const [titleKey, kind, key] of REPORT_SECTIONS) {
     const lines = (patient[key] ?? [])
       .filter((item) => selected.has(item.id))
       .map((item) => `- ${formatItemText(kind, item, { label: false })}`);
-    if (lines.length > 0) blocks.push(`${title}\n${lines.join('\n')}`);
+    if (lines.length > 0) blocks.push(`${t(titleKey)}\n${lines.join('\n')}`);
   }
   if (blocks.length === 0) return '';
-  const header = [clean(patient.name), patient.dob ? `born ${patient.dob}` : ''].filter(Boolean).join(', ');
-  const notes = flags.length > 0 ? [`Please check\n${flags.map((f) => `- ${f.message}`).join('\n')}`] : [];
+  const header = [clean(patient.name), patient.dob ? t('copy.born', { dob: patient.dob }) : ''].filter(Boolean).join(', ');
+  const notes = flags.length > 0 ? [`${t('copy.check')}\n${flags.map((f) => `- ${flagMessage(f)}`).join('\n')}`] : [];
   return [header, ...blocks, ...notes].join('\n\n');
 }
 

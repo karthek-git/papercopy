@@ -19,6 +19,17 @@ Edit `SEED` in `scripts/gen-theme.mjs`, then run `npm run gen:brand`. That regen
 `web/src/theme.css`, the app icons, and the colours in the manifest and the browser `theme-color` tags.
 It needs Python 3 with Pillow for the icons. A test fails if the manifest or icons drift from the theme.
 
+## Languages (English and German)
+
+The phone app and the PC page are available in English and German. The default is **System default**: German
+when the phone's or browser's first supported language is German, otherwise English. The picker in the top
+bar switches between System default, English and Deutsch, takes effect immediately, and is remembered on that
+device (the only thing stored; no patient data). The copied report and item text follow the chosen language
+too. Texts live in `shared/i18n/en.js` and `shared/i18n/de.js`; a test fails if a key or placeholder exists
+in only one of them. The German texts were written without a native-speaker review: please have one checked
+before clinical use. Not translated: the model's extracted wording (it stays as written in the document), and
+server error messages (for example the 20-photo limit).
+
 ## Starting the phone app without a PC
 
 The phone app has two tabs at the bottom, and they are independent:

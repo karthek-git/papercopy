@@ -2,17 +2,19 @@ const THUMB_WIDTH = 96;
 const OUTPUT_MAX = 2000;
 const OUTPUT_QUALITY = 0.85;
 
+import { t } from '@shared/i18n.js';
+
 function describeCameraError(error) {
-  if (error?.name === 'NotAllowedError') return 'Camera permission denied. Allow the camera for this site, or use the file picker.';
-  if (error?.name === 'NotFoundError' || error?.name === 'OverconstrainedError') return 'No camera available';
-  return 'Could not start the camera';
+  if (error?.name === 'NotAllowedError') return t('err.cameraDenied');
+  if (error?.name === 'NotFoundError' || error?.name === 'OverconstrainedError') return t('err.noCamera');
+  return t('err.cameraStart');
 }
 
 function blobToBase64(blob) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result).split(',')[1]);
-    reader.onerror = () => reject(new Error('Could not read the photo'));
+    reader.onerror = () => reject(new Error(t('err.readPhoto')));
     reader.readAsDataURL(blob);
   });
 }
@@ -24,7 +26,7 @@ function blobToBase64(blob) {
  */
 export async function createCamera() {
   if (!navigator.mediaDevices?.getUserMedia) {
-    throw new Error(window.isSecureContext ? 'No camera available' : 'The camera needs HTTPS (or localhost)');
+    throw new Error(window.isSecureContext ? t('err.noCamera') : t('err.needsHttps'));
   }
   let stream;
   try {
@@ -64,14 +66,14 @@ export async function createCamera() {
     async capturePage() {
       const vw = video.videoWidth;
       const vh = video.videoHeight;
-      if (!vw || !vh) throw new Error('The camera is not ready yet');
+      if (!vw || !vh) throw new Error(t('err.cameraNotReady'));
       const scale = Math.min(1, OUTPUT_MAX / Math.max(vw, vh));
       const canvas = document.createElement('canvas');
       canvas.width = Math.round(vw * scale);
       canvas.height = Math.round(vh * scale);
       canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
       const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', OUTPUT_QUALITY));
-      if (!blob) throw new Error('Could not process the photo');
+      if (!blob) throw new Error(t('err.processPhoto'));
       return { mediaType: 'image/jpeg', data: await blobToBase64(blob), previewUrl: URL.createObjectURL(blob) };
     },
     stop() {

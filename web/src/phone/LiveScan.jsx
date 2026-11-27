@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ScanDetector } from '@shared/scanDetect.js';
 import { createCamera as realCreateCamera } from '../lib/camera.js';
 import { useModal } from '../ui/useModal.js';
+import { t } from '@shared/i18n.js';
 import Icon from '../ui/Icon.jsx';
 import PageThumbs from '../ui/PageThumbs.jsx';
 
@@ -14,14 +15,14 @@ function FinishedDialog({ onDone, onKeep }) {
     <dialog
       ref={ref}
       className="dialog"
-      aria-label="Finished scanning?"
+      aria-label={t('live.finishedTitle')}
       onCancel={(e) => { e.preventDefault(); onKeep(); }}
     >
-      <h2>Finished scanning?</h2>
-      <p>No new page for 10 seconds.</p>
+      <h2>{t('live.finishedTitle')}</h2>
+      <p>{t('live.finishedText')}</p>
       <div className="dialog__actions">
-        <button type="button" className="btn btn--text" onClick={onKeep}>Keep scanning</button>
-        <button type="button" className="btn btn--text" onClick={onDone}>Done</button>
+        <button type="button" className="btn btn--text" onClick={onKeep}>{t('live.keep')}</button>
+        <button type="button" className="btn btn--text" onClick={onDone}>{t('live.done')}</button>
       </div>
     </dialog>
   );
@@ -127,12 +128,12 @@ export default function LiveScan({
   if (status === 'error') {
     return (
       <section className="card">
-        <h2>Scan with camera</h2>
+        <h2>{t('live.title')}</h2>
         <div className="banner banner--error" role="alert">
           <Icon name="error" />
           <p>{error}</p>
         </div>
-        <button type="button" className="btn btn--outlined" style={{ marginTop: 12 }} onClick={onCancel}>Use the file picker instead</button>
+        <button type="button" className="btn btn--outlined" style={{ marginTop: 12 }} onClick={onCancel}>{t('live.filePicker')}</button>
       </section>
     );
   }
@@ -140,14 +141,14 @@ export default function LiveScan({
   return (
     <section className="livescan">
       <div className="livescan__top">
-        <button type="button" className="icon-btn" onClick={onCancel} aria-label="Cancel scanning"><Icon name="close" /></button>
+        <button type="button" className="icon-btn" onClick={onCancel} aria-label={t('live.cancel')}><Icon name="close" /></button>
         <p role="status" className="chip livescan__count">
-          {pages.length} {pages.length === 1 ? 'page' : 'pages'}, {sentCount} sent for reading
+          {t('live.count', { count: pages.length, sent: sentCount })}
         </p>
       </div>
-      <p className="supporting">Hold each page still, then turn to the next. Photos are sent for reading as you scan.</p>
+      <p className="supporting">{t('live.hint')}</p>
       <div className="livescan__stage" ref={stage}>
-        {status === 'starting' && <p>Checking the camera…</p>}
+        {status === 'starting' && <p>{t('live.checking')}</p>}
         {flash && <div className="livescan__flash" aria-hidden="true" />}
       </div>
       {error && (
@@ -160,10 +161,10 @@ export default function LiveScan({
         <div className="fab-bar__inner">
           <PageThumbs pages={pages} sentCount={sentCount} onRemove={onRemove} />
           <div className="fab-bar__buttons">
-            <button type="button" className="fab fab--capture" onClick={manualCapture} disabled={status !== 'ready'} aria-label="Capture">
+            <button type="button" className="fab fab--capture" onClick={manualCapture} disabled={status !== 'ready'} aria-label={t('live.capture')}>
               <Icon name="camera" size={32} />
             </button>
-            <button type="button" className="btn btn--filled btn--fab" onClick={finish}>Done</button>
+            <button type="button" className="btn btn--filled btn--fab" onClick={finish}>{t('live.done')}</button>
           </div>
         </div>
       </div>

@@ -146,3 +146,16 @@ describe('PC App', () => {
     expect(oldSocket.closed).toBe(true);
   });
 });
+
+describe('PC page language', () => {
+  afterEach(() => { localStorage.clear(); document.documentElement.lang = 'en'; });
+  it('shows German with a German system language and the picker works', () => {
+    vi.spyOn(window.navigator, 'languages', 'get').mockReturnValue(['de-DE']);
+    render(<App />);
+    expect(screen.getByText('Klinik-PC')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: /telefon verbinden/i })).toBeTruthy();
+    fireEvent.change(screen.getByRole('combobox', { name: /sprache/i }), { target: { value: 'en' } });
+    expect(screen.getByText('Hospital PC')).toBeTruthy();
+    vi.restoreAllMocks();
+  });
+});

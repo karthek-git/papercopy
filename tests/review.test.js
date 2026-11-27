@@ -176,3 +176,23 @@ test('initialSelection does not pre-tick superseded (outdated) entries, but keep
   assert.ok(ticked.includes('plain'));
   assert.equal(ticked.includes('old'), false);
 });
+
+test('copied text follows the language: German labels, status words and header', async () => {
+  const { setLanguage } = await import('../shared/i18n.js');
+  const { formatReportText } = await import('../shared/review.js');
+  setLanguage('de');
+  try {
+    assert.equal(formatItemText('medication', med()), 'Apixaban 2.5 mg, 1-0-1-0 (geändert: 5 mg -> 2.5 mg)');
+    assert.equal(formatItemText('medication', med({ status: 'stopped', change: null })), 'Apixaban 2.5 mg, 1-0-1-0 (abgesetzt)');
+    assert.equal(formatItemText('allergy', plain('a1', 'Penicillin')), 'Allergie: Penicillin');
+    assert.equal(formatItemText('followup', plain('f1', 'Kontrolle in 4 Wochen')), 'Nachsorge: Kontrolle in 4 Wochen');
+    assert.equal(formatItemText('freetext', plain('t1', 'Bitte Kreatinin')), 'Hinweis: Bitte Kreatinin');
+    const patient = { id: 'p1', name: 'Erika Mustermann', dob: '1950-01-02', diagnoses: [dx()], medications: [], allergies: [], followups: [], freetext: [] };
+    const report = formatReportText(patient, ['d1'], [{ id: 'x', message: 'ignored', code: 'nothingExtracted', params: { name: 'Erika Mustermann' } }]);
+    assert.match(report, /^Erika Mustermann, geboren am 1950-01-02/);
+    assert.match(report, /Diagnosen\n- Harnwegsinfekt/);
+    assert.match(report, /Bitte prüfen\n- Für Erika Mustermann wurde nichts gelesen/);
+  } finally {
+    setLanguage('en');
+  }
+});

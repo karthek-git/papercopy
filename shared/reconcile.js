@@ -163,6 +163,8 @@ function reconcileMedications(patient) {
           supersededBy: null,
           docLabel: docLabel(rank.doc),
           reason: `older than the ${docLabel(authoritative.doc)}`,
+          reasonCode: 'olderThan',
+          reasonParams: { doc: docLabel(authoritative.doc) },
         });
       }
     }
@@ -285,15 +287,17 @@ function reconcileFollowups(patient) {
     const own = r.rank;
     if (own.date === '' || own.date >= latest.rank.date) continue; // in the latest document, or undated
     let reason = null;
+    let reasonCode = null;
+    let reasonParams = {};
     if (r.topics.length > 0) {
       const newer = new Set(ranked.filter((x) => x.rank.tier === 2 && x.rank.date > own.date).flatMap((x) => x.topics));
-      if (r.topics.every((t) => newer.has(t))) reason = `covered by the ${latestLabel}`;
+      if (r.topics.every((t) => newer.has(t))) { reason = `covered by the ${latestLabel}`; reasonCode = 'coveredBy'; reasonParams = { doc: latestLabel }; }
     }
     if (!reason) {
       const due = dueDate(r.item.text, own.date);
-      if (due && due < latest.rank.date) reason = `due ${showDate(due)}, before the ${latestLabel}`;
+      if (due && due < latest.rank.date) { reason = `due ${showDate(due)}, before the ${latestLabel}`; reasonCode = 'dueBefore'; reasonParams = { due: showDate(due), doc: latestLabel }; }
     }
-    if (!reason && own.tier < 2) reason = `older than the ${latestLabel}`;
+    if (!reason && own.tier < 2) { reason = `older than the ${latestLabel}`; reasonCode = 'olderThan'; reasonParams = { doc: latestLabel }; }
     if (reason) {
       annotation.set(r.item.id, {
         role: 'superseded',
@@ -301,6 +305,8 @@ function reconcileFollowups(patient) {
         supersededBy: null,
         docLabel: docLabel(own.doc),
         reason,
+        reasonCode,
+        reasonParams,
       });
     }
   }
@@ -343,6 +349,8 @@ function reconcileAllergies(patient) {
         supersededBy: null,
         sameDocument: false,
         reason: 'an allergy was documented later',
+        reasonCode: 'allergyLater',
+        reasonParams: {},
       });
     }
   }

@@ -1,13 +1,14 @@
+import { t } from '@shared/i18n.js';
 import Icon from './Icon.jsx';
 
 /** Material 3 navigation bar: the two top-level destinations of the phone app. */
 export default function NavigationBar({ tab, onChange, paired }) {
   const items = [
-    { id: 'scan', label: 'Scan', icon: 'camera', name: 'Scan' },
-    { id: 'pair', label: 'PC', icon: 'qr', name: paired ? 'PC, paired' : 'PC, not paired' },
+    { id: 'scan', label: t('nav.scan'), icon: 'camera', name: t('nav.scan') },
+    { id: 'pair', label: t('nav.pc'), icon: 'qr', name: paired ? t('nav.pcPaired') : t('nav.pcNotPaired') },
   ];
   return (
-    <nav className="navbar" aria-label="Main">
+    <nav className="navbar" aria-label={t('nav.label')}>
       {items.map((item) => (
         <button
           key={item.id}

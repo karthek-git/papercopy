@@ -1,4 +1,5 @@
 // Bridge to the native iOS shell (Stage 2). Absent in plain browsers, where everything returns false.
+import { t } from './i18n.js';
 
 const DEFAULT_TTL_SEC = 900;
 const MAX_ITEMS = 200;
@@ -43,7 +44,7 @@ export function isNativeScanner() {
  * Resolves with [] when the user cancels. Rejects with a readable message otherwise.
  */
 export async function scanWithNativeScanner() {
-  if (!isNativeScanner()) throw new Error('The iPhone scanner is not available here');
+  if (!isNativeScanner()) throw new Error(t('err.scannerGone'));
   let reply;
   try {
     reply = await scannerHandler().postMessage({ type: 'scan', maxEdge: 2000 });
@@ -53,6 +54,6 @@ export async function scanWithNativeScanner() {
   const valid = Array.isArray(reply)
     && reply.length <= MAX_SCAN_PAGES
     && reply.every((p) => p && p.mediaType === 'image/jpeg' && typeof p.data === 'string' && p.data !== '');
-  if (!valid) throw new Error('The scanner returned something unexpected');
+  if (!valid) throw new Error(t('err.scannerOdd'));
   return reply.map(({ mediaType, data }) => ({ mediaType, data }));
 }

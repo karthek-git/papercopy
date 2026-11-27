@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { t } from '@shared/i18n.js';
 import Icon from './Icon.jsx';
 import { pageAlt } from '../phone/PageStrip.jsx';
 
@@ -14,7 +15,7 @@ export default function PageThumbs({ pages, sentCount = 0, statuses = {}, onRemo
   }, [pages.length]);
 
   return (
-    <ul ref={row} className="strip" aria-label="Scanned pages">
+    <ul ref={row} className="strip" aria-label={t('thumbs.label')}>
       {pages.map((page, i) => {
         const number = i + 1;
         const status = statuses[number] ?? 'ok';
@@ -24,17 +25,17 @@ export default function PageThumbs({ pages, sentCount = 0, statuses = {}, onRemo
               <img src={page.previewUrl} alt={pageAlt(number, status)} />
               <span className="thumbs__num" aria-hidden="true">{number}</span>
               {i < sentCount
-                ? <span className="thumbs__badge thumbs__badge--sent" role="img" aria-label="sent for reading"><Icon name="check" size={16} /></span>
-                : <button type="button" className="thumbs__badge" onClick={() => onRemove(i)} aria-label={`Remove page ${number}`}><Icon name="close" size={16} /></button>}
-              {status === 'other' && <span className="thumb__tag">Other patient?</span>}
-              {status === 'empty' && <span className="thumb__tag thumb__tag--amber">Nothing read</span>}
-              {status === 'excluded' && <span className="thumb__tag thumb__tag--muted">Excluded</span>}
+                ? <span className="thumbs__badge thumbs__badge--sent" role="img" aria-label={t('thumbs.sent')}><Icon name="check" size={16} /></span>
+                : <button type="button" className="thumbs__badge" onClick={() => onRemove(i)} aria-label={t('thumbs.remove', { page: number })}><Icon name="close" size={16} /></button>}
+              {status === 'other' && <span className="thumb__tag">{t('thumbs.other')}</span>}
+              {status === 'empty' && <span className="thumb__tag thumb__tag--amber">{t('thumbs.empty')}</span>}
+              {status === 'excluded' && <span className="thumb__tag thumb__tag--muted">{t('thumbs.excluded')}</span>}
             </div>
             {onToggleExclude && (status === 'other' || status === 'empty') && (
-              <button type="button" className="btn btn--text btn--small" onClick={() => onToggleExclude(number)} aria-label={`Exclude page ${number}`}>Exclude</button>
+              <button type="button" className="btn btn--text btn--small" onClick={() => onToggleExclude(number)} aria-label={t('thumbs.excludePage', { page: number })}>{t('thumbs.exclude')}</button>
             )}
             {onToggleExclude && status === 'excluded' && (
-              <button type="button" className="btn btn--text btn--small" onClick={() => onToggleExclude(number)} aria-label={`Include page ${number} again`}>Include</button>
+              <button type="button" className="btn btn--text btn--small" onClick={() => onToggleExclude(number)} aria-label={t('thumbs.includePage', { page: number })}>{t('thumbs.include')}</button>
             )}
           </li>
         );

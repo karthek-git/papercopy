@@ -1,3 +1,5 @@
+import { t } from './i18n.js';
+
 // Parses the link shown (and QR-coded) on the PC page: https://<host>/phone.html?s=<session>#k=<key>.
 const SESSION = /^[A-Za-z0-9_-]{16,64}$/;
 const KEY = /^[A-Za-z0-9_-]{43}$/;
@@ -8,7 +10,7 @@ const KEY = /^[A-Za-z0-9_-]{43}$/;
  * @returns {{ok: true, session: string, key: string} | {ok: false, error: string}}
  */
 export function parsePairingLink(text, { host }) {
-  const notALink = { ok: false, error: 'That is not a pairing link. Use the link or QR code shown on the PC page.' };
+  const notALink = { ok: false, error: t('err.notALink') };
   if (typeof text !== 'string') return notALink;
   let url;
   try {
@@ -20,7 +22,7 @@ export function parsePairingLink(text, { host }) {
   const key = new URLSearchParams(url.hash.slice(1)).get('k');
   if (!SESSION.test(session ?? '') || !KEY.test(key ?? '')) return notALink;
   if (url.host !== host) {
-    return { ok: false, error: 'This code belongs to another server. Open the PC page from the same address as this app.' };
+    return { ok: false, error: t('err.otherServer') };
   }
   return { ok: true, session, key };
 }

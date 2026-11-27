@@ -5,6 +5,9 @@ import { usePcSession } from './usePcSession.js';
 import PairingQr from './PairingQr.jsx';
 import ResultView from './ResultView.jsx';
 import DiffPanel from './DiffPanel.jsx';
+import { t } from '@shared/i18n.js';
+import { flagMessage } from '@shared/flags.js';
+import { I18nProvider, LanguageSelect, useI18n } from '../i18n/I18nProvider.jsx';
 import Icon from '../ui/Icon.jsx';
 import '../styles.css';
 
@@ -32,7 +35,8 @@ function notWritten(payload) {
   ]);
 }
 
-export default function App() {
+function PcApp() {
+  useI18n(); // re-render everything below when the language changes
   const session = usePcSession();
   const { payload, sessionId } = session;
   const [before, setBefore] = useState(null);
@@ -65,7 +69,7 @@ export default function App() {
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify(bundle),
         });
-        if (!res.ok) throw new Error(`The record rejected the data (${res.status})`);
+        if (!res.ok) throw new Error(t('pc.rejected', { status: res.status }));
       }
       setAfter(await readDump());
     } catch (e) {
@@ -82,14 +86,15 @@ export default function App() {
       <header className="top-app-bar">
         <div>
           <h1>Paper-to-PC</h1>
-          <p className="subtitle">Hospital PC</p>
+          <p className="subtitle">{t('pc.subtitle')}</p>
         </div>
+        <LanguageSelect />
       </header>
 
       {session.status === 'waiting' && (
         <>
           <PairingQr phoneUrl={session.phoneUrl} />
-          <button type="button" className="btn btn--outlined" onClick={session.rotate}>New scan</button>
+          <button type="button" className="btn btn--outlined" onClick={session.rotate}>{t('pc.newScan')}</button>
         </>
       )}
       {session.status === 'error' && (
@@ -98,7 +103,7 @@ export default function App() {
             <Icon name="error" />
             <p>{session.error}</p>
           </div>
-          <button type="button" className="btn btn--filled" style={{ marginTop: 12 }} onClick={session.rotate}>New scan</button>
+          <button type="button" className="btn btn--filled" style={{ marginTop: 12 }} onClick={session.rotate}>{t('pc.newScan')}</button>
         </section>
       )}
       {session.status === 'received' && payload && (
@@ -106,7 +111,7 @@ export default function App() {
           {payload.provider === 'demo' && (
             <div className="banner banner--error" role="alert">
               <Icon name="warning" />
-              <p>Demo data: these results are sample data, not read from the doctor's photos.</p>
+              <p>{t('pc.demo')}</p>
             </div>
           )}
           <ResultView patients={payload.patients} flags={payload.flags ?? []} />
@@ -114,8 +119,8 @@ export default function App() {
             <div className="banner banner--info">
               <Icon name="info" />
               <div>
-                <h3>Not written to the record</h3>
-                <p>These confirmed items have no place in the record yet. Please note them manually.</p>
+                <h3>{t('pc.notWrittenTitle')}</h3>
+                <p>{t('pc.notWrittenText')}</p>
                 <ul style={{ marginTop: 8 }}>{extra.map((line) => <li key={line}>{line}</li>)}</ul>
               </div>
             </div>
@@ -130,15 +135,15 @@ export default function App() {
           {after && (
             <div className="banner banner--success">
               <Icon name="check" />
-              <p role="status">Written to the record.</p>
+              <p role="status">{t('pc.written')}</p>
             </div>
           )}
           <div className="bottom-bar bottom-bar--wide">
             <div className="bottom-bar__inner">
-              <button type="button" className="btn btn--outlined" onClick={session.rotate}>New scan</button>
+              <button type="button" className="btn btn--outlined" onClick={session.rotate}>{t('pc.newScan')}</button>
               {!after && (
                 <button type="button" className="btn btn--filled btn--icon-lead" disabled={writing} onClick={write}>
-                  <Icon name="send" size={18} />{writing ? 'Writing…' : 'Write to record'}
+                  <Icon name="send" size={18} />{writing ? t('pc.writing') : t('pc.write')}
                 </button>
               )}
             </div>
@@ -146,5 +151,13 @@ export default function App() {
         </>
       )}
     </main>
+  );
+}
+
+export default function App() {
+  return (
+    <I18nProvider>
+      <PcApp />
+    </I18nProvider>
   );
 }

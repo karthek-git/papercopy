@@ -1,4 +1,5 @@
 import { allergenLabel, isNoKnownAllergy } from './allergies.js';
+import { docName, hasText, statusLabel, t } from './i18n.js';
 
 // Safety flags: "please check" prompts only. Never treatment advice.
 
@@ -8,7 +9,34 @@ const ANTICOAGULANTS = /apixaban|rivaroxaban|edoxaban|dabigatran|phenprocoumon/i
 const active = (m) => m.status !== 'stopped' && m.reconcile?.role !== 'superseded';
 const named = (m, re) => re.test(m.substance ?? '');
 
-/** @returns {{id: string, severity: 'check', message: string, itemIds: string[]}[]} */
+// Reconcile summaries are built from English words ("listed", "(stopped)", "confirmed, active"); show them in the current language.
+function summaryText(summary) {
+  const text = String(summary ?? '');
+  if (text === 'listed') return t('summary.listed');
+  const pair = text.match(/^(\w+), (\w+)$/);
+  if (pair && hasText(`status.${pair[1]}`) && hasText(`status.${pair[2]}`)) return `${statusLabel(pair[1])}, ${statusLabel(pair[2])}`;
+  return text.replace('(stopped)', `(${statusLabel('stopped')})`);
+}
+
+/** A flag's text in the current language. Older flags without a code keep their stored message. */
+export function flagMessage(flag) {
+  if (!flag?.code) return flag?.message ?? '';
+  const params = { ...flag.params };
+  if (flag.code === 'conflict') {
+    params.otherDoc = docName(params.otherDoc);
+    params.currentDoc = docName(params.currentDoc);
+    params.otherSummary = summaryText(params.otherSummary);
+    params.currentSummary = summaryText(params.currentSummary);
+  }
+  return t(`flag.${flag.code}`, params);
+}
+
+const makeFlag = (id, code, params, itemIds) => {
+  const flag = { id, severity: 'check', code, params, itemIds };
+  return { ...flag, message: flagMessage(flag) };
+};
+
+/** @returns {{id: string, severity: 'check', code: string, params: object, message: string, itemIds: string[]}[]} */
 export function safetyFlags(patient) {
   const flags = [];
   const meds = patient.medications ?? [];
@@ -21,34 +49,24 @@ export function safetyFlags(patient) {
     const shown = positive.filter((a) => a.reconcile?.role !== 'superseded');
     const listed = shown.length > 0 ? shown : positive;
     const names = [...new Set(listed.map((a) => allergenLabel(a.text)))];
-    flags.push({
-      id: 'allergy-conflict',
-      severity: 'check',
-      message: `Documents disagree about allergies (${names.join(', ')} vs "${negative[0].text}"), please check.`,
-      itemIds: [...listed, ...negative].map((a) => a.id),
-    });
+    flags.push(makeFlag(
+      'allergy-conflict',
+      'allergyConflict',
+      { names: names.join(', '), negative: negative[0].text },
+      [...listed, ...negative].map((a) => a.id),
+    ));
   }
 
   const ramipril = meds.filter((m) => named(m, /ramipril/i) && active(m));
   const sacubitril = meds.filter((m) => named(m, /sacubitril/i) && active(m));
   if (ramipril.length > 0 && sacubitril.length > 0) {
-    flags.push({
-      id: 'ramipril-sacubitril',
-      severity: 'check',
-      message: 'Ramipril and Sacubitril/Valsartan are both listed and not stopped, please check.',
-      itemIds: [...ramipril, ...sacubitril].map((m) => m.id),
-    });
+    flags.push(makeFlag('ramipril-sacubitril', 'ramiprilSacubitril', {}, [...ramipril, ...sacubitril].map((m) => m.id)));
   }
 
   const nsaids = meds.filter((m) => named(m, NSAIDS) && active(m));
   const anticoagulants = meds.filter((m) => named(m, ANTICOAGULANTS) && active(m));
   if (nsaids.length > 0 && anticoagulants.length > 0) {
-    flags.push({
-      id: 'nsaid-anticoagulant',
-      severity: 'check',
-      message: 'An NSAID and an anticoagulant are both listed and not stopped, please check.',
-      itemIds: [...anticoagulants, ...nsaids].map((m) => m.id),
-    });
+    flags.push(makeFlag('nsaid-anticoagulant', 'nsaidAnticoagulant', {}, [...anticoagulants, ...nsaids].map((m) => m.id)));
   }
 
   const conflictSources = [
@@ -58,24 +76,19 @@ export function safetyFlags(patient) {
   for (const [idPrefix, items, label] of conflictSources) {
     for (const item of items) {
       for (const c of item.reconcile?.conflicts ?? []) {
-        flags.push({
-          id: `${idPrefix}-${item.id}`,
-          severity: 'check',
-          message: `${label(item)}: the ${c.otherDoc} lists ${c.otherSummary}, but the ${c.currentDoc} says ${c.currentSummary}. The ${c.currentDoc} is shown as current, please check.`,
-          itemIds: [item.id, c.otherId],
-        });
+        flags.push(makeFlag(
+          `${idPrefix}-${item.id}`,
+          'conflict',
+          { label: label(item), otherDoc: c.otherDoc, otherSummary: c.otherSummary, currentDoc: c.currentDoc, currentSummary: c.currentSummary },
+          [item.id, c.otherId],
+        ));
       }
     }
   }
 
   const lists = ['diagnoses', 'medications', 'allergies', 'followups', 'freetext'];
   if (lists.every((key) => (patient[key] ?? []).length === 0)) {
-    flags.push({
-      id: 'nothing-extracted',
-      severity: 'check',
-      message: `Nothing was extracted for ${patient.name}, please check the scan.`,
-      itemIds: [],
-    });
+    flags.push(makeFlag('nothing-extracted', 'nothingExtracted', { name: patient.name }, []));
   }
   return flags;
 }
