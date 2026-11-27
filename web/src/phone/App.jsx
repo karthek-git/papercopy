@@ -158,10 +158,7 @@ export default function App() {
   return (
     <main className="app">
       <header className="top-app-bar">
-        <div>
-          <h1>Paper-to-PC</h1>
-          {provider && <p className="subtitle">Reading documents with: {provider}</p>}
-        </div>
+        <h1>Paper-to-PC</h1>
       </header>
       {step === 'reading' && (
         <section className="card reading">

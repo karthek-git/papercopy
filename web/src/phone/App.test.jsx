@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within, act } from '@testing-library/react';
 import App from './App.jsx';
 import fixture from '../../../fixtures/demo-extraction.json';
 import { decryptJson, generateKey } from '@shared/crypto.js';
@@ -285,10 +285,24 @@ describe('native iPhone scanner', () => {
   });
 });
 
+describe('header', () => {
+  it('does not show which provider reads the documents, but still warns about demo data', async () => {
+    const { fetchHealth } = await import('../lib/api.js');
+    render(<App />);
+    await waitFor(() => expect(fetchHealth).toHaveBeenCalled());
+    await act(async () => {});
+    expect(screen.queryByText(/reading documents with/i)).toBeNull();
+    expect(screen.queryByText(/^demo$/i)).toBeNull();
+    await addFiles(1);
+    fireEvent.click(screen.getByRole('button', { name: /read documents/i }));
+    await screen.findByRole('heading', { name: 'Walter Brunnhuber' });
+    expect(screen.getByRole('alert').textContent).toMatch(/demo mode.*sample data/i);
+  });
+});
+
 describe('phone App without a pairing', () => {
   it('shows both patients as separate cards, a Pair with a PC button instead of a send button, and copy works', async () => {
     render(<App />);
-    expect(await screen.findByText(/reading documents with: demo/i)).toBeTruthy();
     await readDocuments();
     expect(screen.getByRole('heading', { name: 'Anton Sedlmair' })).toBeTruthy();
     expect(screen.getByRole('button', { name: /pair with a pc/i })).toBeTruthy();

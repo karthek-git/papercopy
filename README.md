@@ -96,8 +96,9 @@ scan the QR code shown on `https://<your-LAN-IP>:3000/pc.html`.
 
 Chosen with `EXTRACT_PROVIDER` (`azure`, `openai-compatible`, `demo`). Default: `azure` when
 `AZURE_OPENAI_API_KEY` is set, otherwise `demo`. There is **no automatic fallback**: if the chosen
-provider fails you get an error, and data never silently goes elsewhere. The phone page shows which
-provider reads the documents.
+provider fails you get an error, and data never silently goes elsewhere. The server prints the active
+provider when it starts and `/api/health` reports it; the phone page does not show it, except for a red
+warning when the demo provider is active.
 
 ### Azure OpenAI (EU)
 
