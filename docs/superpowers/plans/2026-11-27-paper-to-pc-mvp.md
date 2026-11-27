@@ -4,9 +4,9 @@
 
 **Goal:** A web app where a doctor photographs paper medical letters on a phone, a vision model extracts a structured list, the doctor confirms it, and it reaches a PC end-to-end encrypted and is written to a FHIR record.
 
-**Architecture:** Two hand-off paths leave the phone page. Path A (organizer clarification): every extracted item has a copy button so the doctor can paste it into the hospital's separate iPhone app, which syncs to the PC itself. Path B (kept for hospitals without that infrastructure): the PC web page, described next. One Node server serves two static pages (phone, PC), an extraction endpoint (Claude vision, tool-call JSON schema), a dumb WebSocket relay that forwards ciphertext only, and an in-memory mock FHIR store. The PC creates a session and shows a QR code holding the session id and an AES-GCM key in the URL fragment (never sent to the server). The phone encrypts the doctor-confirmed JSON in the browser and sends it through the relay. A deterministic rules layer (schedule parser, status words, safety flags) sits after the model.
+**Architecture:** Two hand-off paths leave the phone page. Path A (organizer clarification): every extracted item has a copy button so the doctor can paste it into the hospital's separate iPhone app, which syncs to the PC itself. Path B (kept for hospitals without that infrastructure): the PC web page, described next. Path C (Stage 2, tasks 10-12): the same web app runs inside a thin native iOS shell that also contains a custom keyboard; the web app hands items to the keyboard through a bridge, and tapping an item inserts it into any focused field in any app. Stages 1 (tasks 1-9) works on its own in Safari; Stage 2 is optional and additive. One Node server serves two static pages (phone, PC), an extraction endpoint (Claude vision, tool-call JSON schema), a dumb WebSocket relay that forwards ciphertext only, and an in-memory mock FHIR store. The PC creates a session and shows a QR code holding the session id and an AES-GCM key in the URL fragment (never sent to the server). The phone encrypts the doctor-confirmed JSON in the browser and sends it through the relay. A deterministic rules layer (schedule parser, status words, safety flags) sits after the model.
 
-**Tech Stack:** Node 24 (ESM, `node:test`), express, ws, qrcode, @anthropic-ai/sdk, WebCrypto, plain HTML/JS (no build step).
+**Tech Stack:** Node 24 (ESM, `node:test`), express, ws, qrcode, @anthropic-ai/sdk, WebCrypto, plain HTML/JS (no build step). Stage 2: Swift, UIKit (`UIInputViewController`), `WKWebView`, App Groups; built and tested by a teammate on a Mac (this dev machine is Linux and cannot compile iOS code).
 
 **Spec:** `/home/karthik/c/and/AndroidStudioProjects/neph2/Paper_to_PC_Solution.pdf` (Sections 2-5) and `/home/karthik/c/and/AndroidStudioProjects/neph2/bgn.md`. There is no separate design doc; the user opted out of the design conversation and asked for the MVP directly.
 
@@ -24,6 +24,7 @@
 - Model id is read from `EXTRACT_MODEL`, default `claude-sonnet-5-5`; API key from `ANTHROPIC_API_KEY`. With no key the server runs in demo mode and returns `fixtures/demo-extraction.json`.
 - FHIR version is R4; resources: Condition, MedicationStatement, AllergyIntolerance, Provenance.
 - Status vocabulary: certainty `confirmed|suspected|excluded|history`; med status `new|changed|unchanged|stopped|paused|temporary`.
+- Stage 2 (keyboard): the keyboard is a module of the same native app as the web shell, sharing data through an App Group container; the web app is unchanged apart from `public/bridge.js`. Keyboard items expire after 900 seconds by default, can be cleared on demand, and are wiped when the doctor finishes a scan. The keyboard must work without Full Access (verify on device; if iOS blocks the shared container without it, record a ruling and fall back to Full Access with a README note). Keyboard text uses `formatItemText`, so it always matches the copy button.
 - Out of scope for this plan (stretch): a custom URL scheme or share-sheet integration with the other iPhone app (copy and paste only), on-device de-identification, ICD-10-GM retrieval, ATC mapping, 2D medication-plan code, image deskew/shadow removal.
 
 ## Review Focus
@@ -35,6 +36,7 @@
 - Wrong key or tampered ciphertext: PC shows an error and writes nothing (Task 6, 9).
 - Relay: phone connects before PC, third peer on the same session, oversized message, unknown session (Task 6).
 - Unconfirmed items are excluded from the FHIR bundle (Task 5).
+- Stage 2: expired or cleared items must never appear in the keyboard; a malformed or oversized bridge message must not crash the native shell; in plain Safari the bridge must be absent without errors and the keyboard buttons hidden (Tasks 10-12).
 - Copy text for items with missing fields (no strength, schedule or change; umlauts; very long free text) is still clean, never contains `undefined`/`null`, and copy works when `navigator.clipboard` is unavailable (Task 8).
 
 ---
@@ -188,8 +190,70 @@
 
 ---
 
+## Stage 2: Keyboard module (optional, built on a Mac)
+
+Task 10 is plain web code and is tested here. Tasks 11-12 are Swift: write the files here, and a teammate with a Mac and Xcode creates the project, builds, runs the XCTest cases and checks the on-device behavior. Verification steps for those tasks name what the teammate runs; mark them in the ledger as "written, not compiled here" until the teammate reports back.
+
+**Shared contract (used by Tasks 10-12):**
+- Bridge message posted by the web app to the native handler named `keyboardBridge`: `{type:'set', items: KeyboardItem[], expiresAt: string (ISO-8601 UTC)}` or `{type:'clear'}`.
+- `KeyboardItem = {id: string, kind: 'diagnosis'|'medication'|'allergy'|'followup'|'freetext', label: string, text: string}`. `label` is a short chip title (substance or diagnosis name, at most 40 characters); `text` is the `formatItemText` output. No patient name or DOB is ever included.
+- App Group id: `group.com.example.paper2pc` (teammate replaces `com.example` with their bundle prefix in one constant). Shared file: `keyboard-items.json` in the App Group container, file protection `complete`.
+
+### Task 10: Web bridge and "Send to keyboard" button
+
+**Files:**
+- Create: `public/bridge.js`, `tests/bridge.test.js`
+- Modify: `public/phone.js`, `public/phone.html`, `public/review.js` (add `toKeyboardItems`)
+
+**Interfaces:**
+- Consumes: `formatItemText(kind, item)`, `initialSelection` (Task 8).
+- Produces from `review.js`: `toKeyboardItems(patient: Patient, selectedIds: string[]): KeyboardItem[]` (selected items only, `label` truncated to 40 characters with an ellipsis, `text` from `formatItemText`).
+- Produces from `bridge.js`: `isNative(): boolean` (true only if `globalThis.webkit?.messageHandlers?.keyboardBridge` exists), `sendToKeyboard(items: KeyboardItem[], ttlSec?: number /* default 900 */): boolean`, `clearKeyboard(): boolean`; both return false (and do nothing) when not native; never throw.
+- Page: when `isNative()`, each patient card shows "Send selected to keyboard" and "Clear keyboard"; a short hint says "Switch to the Paper-to-PC keyboard in any app and tap an item." After the doctor finishes (the "Sent" screen or a "New scan" action) the page calls `clearKeyboard()`. When not native, none of this renders.
+
+- [ ] **Step 1: Write failing tests** in `tests/bridge.test.js` with a fake `globalThis.webkit.messageHandlers.keyboardBridge.postMessage` recorder: `isNative()` false without the fake and true with it; `sendToKeyboard([{...}], 60)` posts `{type:'set', items, expiresAt}` where `expiresAt` is about 60 s ahead; default ttl gives about 900 s; `clearKeyboard()` posts `{type:'clear'}`; both return false and post nothing when not native; `postMessage` throwing yields false, not an exception. In `tests/review.test.js` add: `toKeyboardItems` returns only selected items, truncates a 100-character substance to 40 characters ending in an ellipsis, and contains no patient name.
+- [ ] **Step 2:** Run `npm test`. Expected: FAIL.
+- [ ] **Step 3:** Implement `bridge.js`, `toKeyboardItems`, and the page buttons (hidden unless native).
+- [ ] **Step 4:** Run `npm test`. Expected: PASS (whole suite).
+- [ ] **Step 5:** Commit `feat: web bridge for keyboard`.
+
+### Task 11: Native iOS shell and shared store (Swift)
+
+**Files:**
+- Create: `ios/README.md`, `ios/Shared/SharedStore.swift`, `ios/App/KeyboardBridge.swift`, `ios/App/WebViewController.swift`, `ios/Tests/SharedStoreTests.swift`
+
+**Interfaces:**
+- Consumes: the shared contract above.
+- Produces: `struct KeyboardItem: Codable, Equatable { let id, kind, label, text: String }`; `final class SharedStore { init(containerURL: URL, now: @escaping () -> Date = Date.init); func save(_ items: [KeyboardItem], expiresAt: Date) throws; func load() -> [KeyboardItem]; func clear() }` where `load()` returns `[]` and deletes the file when `expiresAt` has passed or the file is unreadable; `final class KeyboardBridge: NSObject, WKScriptMessageHandler` registered under the name `keyboardBridge`, which decodes the message, rejects a malformed message or more than 200 items or any `text` over 2000 characters (ignores it, no crash), and calls `save`/`clear`. `WebViewController` loads the web app URL from an `AppConfig.startURL` constant (the server's HTTPS address) in a `WKWebView` with the bridge installed and allows camera input.
+- `ios/README.md` (for the teammate): create an Xcode iOS app project "PaperToPC" in `ios/`, add the files, set the App Group capability on the app and keyboard targets, add `NSCameraUsageDescription` ("Used to photograph paper documents"), set `AppConfig.startURL`, trust the dev cert on the phone, build to a device.
+
+- [ ] **Step 1: Write failing tests** in `ios/Tests/SharedStoreTests.swift` (XCTest, run by the teammate with Cmd-U, or `swift test` if a Swift toolchain is available): save then load returns the same items; load after `expiresAt` returns `[]` and the file is gone; load of a corrupted file returns `[]`; `clear()` removes the file; with an injected `now` closure the boundary at exactly `expiresAt` counts as expired.
+- [ ] **Step 2:** Teammate (or `swift test` where available) runs the tests. Expected: FAIL (types missing). If no Swift toolchain exists here, ledger "Task 11: written, not compiled here".
+- [ ] **Step 3:** Implement `SharedStore` (JSON `{expiresAt, items}`, atomic write, file protection `complete`), `KeyboardBridge`, `WebViewController`, and write `ios/README.md`.
+- [ ] **Step 4:** Teammate runs the tests. Expected: PASS.
+- [ ] **Step 5:** Commit `feat: ios shell and shared store`.
+
+### Task 12: Keyboard extension (Swift)
+
+**Files:**
+- Create: `ios/Keyboard/KeyboardViewController.swift`, `ios/Keyboard/Info.plist.notes.md`, `ios/Keyboard/ItemGrouping.swift`, `ios/Tests/ItemGroupingTests.swift`
+
+**Interfaces:**
+- Consumes: `SharedStore`, `KeyboardItem` (Task 11); App Group id from the shared contract.
+- Produces: `func groupItems(_ items: [KeyboardItem]) -> [(kind: String, items: [KeyboardItem])]` (fixed section order diagnosis, medication, allergy, followup, freetext; empty sections omitted; original order kept inside a section); `final class KeyboardViewController: UIInputViewController` showing a section selector, a scrolling list of chips (`label`), and a globe key (`needsInputModeSwitchKey` respected). Tapping a chip calls `textDocumentProxy.insertText(item.text)`. It reloads from `SharedStore.load()` in `viewWillAppear`. When the list is empty or expired it shows "No items. Open Paper-to-PC and tap Send to keyboard." `RequestsOpenAccess` is false.
+- `Info.plist.notes.md` records the extension's required plist keys (`NSExtensionPointIdentifier` = `com.apple.keyboard-service`, `PrimaryLanguage`, `IsASCIICapable` false, `RequestsOpenAccess` false) and the App Group setup.
+
+- [ ] **Step 1: Write failing tests** in `ios/Tests/ItemGroupingTests.swift`: mixed items come back in the fixed section order; empty sections are omitted; order within a section is preserved; an unknown `kind` is grouped under a final "other" section rather than dropped.
+- [ ] **Step 2:** Teammate (or `swift test`) runs them. Expected: FAIL.
+- [ ] **Step 3:** Implement `ItemGrouping.swift` and `KeyboardViewController.swift` (UIKit, programmatic layout, no storyboards).
+- [ ] **Step 4:** Teammate runs the tests. Expected: PASS. On a real iPhone: enable the keyboard in Settings, send items from the web app inside the shell, open Notes, switch keyboards, tap a chip, and confirm the text is inserted; wait past expiry (or tap Clear keyboard) and confirm the chips disappear; confirm it works with Full Access off. Report results; record any failure as a ruling.
+- [ ] **Step 5:** Commit `feat: keyboard extension`.
+
+---
+
 ## Self-Review
 
-- **Coverage:** capture (T8), extraction with schema (T3), rules layer for schedules/status/grouping (T2), safety flags (T4), doctor review with source highlight and confidence (T8), QR-paired E2E relay (T6, T9), FHIR export with Provenance and before/after (T5, T7, T9). Stretch items are listed as out of scope.
+- **Coverage:** capture (T8), extraction with schema (T3), rules layer for schedules/status/grouping (T2), safety flags (T4), doctor review with source highlight and confidence (T8), QR-paired E2E relay (T6, T9), FHIR export with Provenance and before/after (T5, T7, T9). Stretch items are listed as out of scope. Stage 2 (tasks 10-12) adds the keyboard path.
 - **Types:** `Patient`, `Item`, `Flag`, `confirmedPayload`, `toFhirBundle(patient, confirmedIds, meta)` and `encryptJson/decryptJson` are defined once (T2, T4, T5, T6, T8) and reused with the same names in T9.
+- **Stage 2 caveat:** tasks 11-12 cannot be compiled on this Linux machine; their tests run on the teammate's Mac, and the ledger must say "written, not compiled here" until they report back.
 - **Known gaps:** the extraction quality against the real 8 pages is untested because the sample pages are not in the repo (add them under `samples/` and compare to the Section 4 answer key before the pitch); no automated image cleanup; `PUBLIC_URL` must be set to the LAN address for a real phone.
