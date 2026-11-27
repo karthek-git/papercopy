@@ -18,7 +18,6 @@ export default function CaptureStep({ images, sentCount = 0, statuses = {}, onAd
             <input
               type="file"
               accept="image/*"
-              capture="environment"
               multiple
               className="sr-only"
               onChange={(e) => { onAdd([...e.target.files]); e.target.value = ''; }}

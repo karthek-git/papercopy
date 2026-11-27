@@ -456,10 +456,21 @@ describe('navigation, home and the PC tab', () => {
   it('starts on a home screen with New scan, and a Scan tab and a PC tab', () => {
     render(<App />);
     expect(screen.getByRole('button', { name: /^new scan$/i })).toBeTruthy();
-    expect(screen.getByText(/take or choose photos/i)).toBeTruthy();
+    expect(screen.getByText(/choose photos/i)).toBeTruthy();
     expect(screen.queryByRole('button', { name: /read documents/i })).toBeNull();
     expect(nav().getByRole('button', { name: /^scan$/i }).getAttribute('aria-current')).toBe('page');
     expect(nav().getByRole('button', { name: /^pc/i }).getAttribute('aria-current')).toBeNull();
+  });
+
+  it('Choose photos opens the photo picker (no forced camera) on the home screen and after adding pages', async () => {
+    render(<App />);
+    const input = () => document.querySelector('input[type="file"]');
+    expect(input().hasAttribute('capture')).toBe(false);
+    expect(input().getAttribute('accept')).toBe('image/*');
+    expect(input().multiple).toBe(true);
+    await addFiles(1);
+    expect(input().hasAttribute('capture')).toBe(false);
+    expect(screen.getByText(/add photos/i)).toBeTruthy();
   });
 
   it('the PC tab shows the pairing screen, and the tabs switch back and forth', () => {
@@ -580,7 +591,7 @@ describe('starting a new scan', () => {
     await screen.findByText(/sent\. the photos/i);
     fireEvent.click(screen.getByRole('button', { name: /^new scan$/i }));
     expect(screen.queryByText(/sent\. the photos/i)).toBeNull();
-    expect(screen.getByText(/take or choose photos/i)).toBeTruthy();
+    expect(screen.getByText(/choose photos/i)).toBeTruthy();
     vi.unstubAllGlobals();
   });
 });

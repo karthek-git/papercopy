@@ -24,11 +24,10 @@ export default function HomeScreen({ onNewScan, onAdd, onNativeScan, error }) {
             <Icon name="camera" size={18} />New scan
           </button>
           <label className="btn btn--outlined btn--block btn--icon-lead">
-            <Icon name="image" size={18} />Take or choose photos
+            <Icon name="image" size={18} />Choose photos
             <input
               type="file"
               accept="image/*"
-              capture="environment"
               multiple
               className="sr-only"
               onChange={(e) => { onAdd([...e.target.files]); e.target.value = ''; }}

@@ -23,7 +23,7 @@ It needs Python 3 with Pillow for the icons. A test fails if the manifest or ico
 
 The phone app has two tabs at the bottom, and they are independent:
 
-- **Scan** opens on a home screen with **New scan** (live camera), **Take or choose photos**, and the iPhone
+- **Scan** opens on a home screen with **New scan** (live camera), **Choose photos** (the phone's photo picker), and the iPhone
   scanner when available. Scan, review and copy items without any PC. Your scan survives switching tabs.
   **New scan** (top of the review screen, with a confirmation) clears the screen and starts over.
 - **PC** is where you pair with the hospital PC: scan the QR code shown on the PC page with the app's own
