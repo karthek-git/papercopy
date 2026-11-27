@@ -606,14 +606,11 @@ dialog.dialog .btn--block + .field { margin-top: 16px; }
 .fab-bar--scan .fab-bar__buttons { display: flex; justify-content: center; align-items: center; gap: 16px; }
 .livescan { padding-bottom: 190px; }
 
-/* ---------- Language switch: small "EN | DE" text (top app bar) ---------- */
+/* ---------- Language switch: one small text (top app bar) ---------- */
 .top-app-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.lang-switch { display: flex; align-items: center; font: var(--md-label-medium); color: var(--md-sys-color-on-surface-variant); }
-.lang-switch__item { display: inline-flex; align-items: center; }
-.lang-switch__sep { opacity: 0.5; }
-.lang-switch button {
+.lang-switch {
   min-width: 44px; min-height: 44px; /* touch target; the text itself stays small */
   border: 0; background: none; cursor: pointer;
-  color: inherit; font: inherit; letter-spacing: 0.05em;
+  color: var(--md-sys-color-primary);
+  font: var(--md-label-medium); font-weight: 700; letter-spacing: 0.06em;
 }
-.lang-switch button[aria-pressed="true"] { color: var(--md-sys-color-primary); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }

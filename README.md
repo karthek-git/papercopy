@@ -22,9 +22,9 @@ It needs Python 3 with Pillow for the icons. A test fails if the manifest or ico
 ## Languages (English and German)
 
 The phone app and the PC page are available in English and German. The default follows the system: German
-when the phone's or browser's first supported language is German, otherwise English. A small **EN | DE** text
-switch in the top bar shows the language in use (also when it came from the system); tapping the other one
-switches immediately and is remembered on that device (the only thing stored; no patient data). To follow the
+when the phone's or browser's first supported language is German, otherwise English. A single small text
+in the top bar (**EN** or **DE**) shows the language in use (also when it came from the system); tapping it
+switches to the other language immediately and is remembered on that device (the only thing stored; no patient data). To follow the
 system again, clear the site's data in the browser. The copied report and item text follow the chosen language
 too. Texts live in `shared/i18n/en.js` and `shared/i18n/de.js`; a test fails if a key or placeholder exists
 in only one of them. The German texts were written without a native-speaker review: please have one checked

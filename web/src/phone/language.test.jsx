@@ -20,9 +20,8 @@ afterEach(() => {
   document.documentElement.lang = 'en';
 });
 
-const group = () => screen.getByRole('group', { name: /language|sprache/i });
-const pick = (code) => fireEvent.click(within(group()).getByRole('button', { name: code }));
-const pressed = (code) => within(group()).getByRole('button', { name: code }).getAttribute('aria-pressed');
+const toggle = () => screen.getByRole('button', { name: /language|sprache/i });
+const shown = () => toggle().textContent;
 
 describe('language', () => {
   it('follows a German system language by default', () => {
@@ -32,8 +31,7 @@ describe('language', () => {
     expect(screen.getByText(/fotos auswählen/i)).toBeTruthy();
     expect(within(screen.getByRole('navigation', { name: /hauptnavigation/i })).getByRole('button', { name: /^scannen$/i })).toBeTruthy();
     expect(document.documentElement.lang).toBe('de');
-    expect(pressed('DE')).toBe('true');
-    expect(pressed('EN')).toBe('false');
+    expect(shown()).toBe('DE');
   });
 
   it('is English for any other system language', () => {
@@ -46,25 +44,28 @@ describe('language', () => {
   it('the picker switches the language immediately and remembers the choice', () => {
     systemLanguages(['en-US']);
     const { unmount } = render(<App />);
-    expect(pressed('EN')).toBe('true');
-    pick('DE');
+    expect(shown()).toBe('EN');
+    fireEvent.click(toggle());
     expect(screen.getByRole('button', { name: /^neuer scan$/i })).toBeTruthy();
-    expect(pressed('DE')).toBe('true');
+    expect(shown()).toBe('DE');
     unmount();
     render(<App />);
     expect(screen.getByRole('button', { name: /^neuer scan$/i })).toBeTruthy();
-    pick('EN');
+    fireEvent.click(toggle());
     expect(screen.getByRole('button', { name: /^new scan$/i })).toBeTruthy();
+    expect(shown()).toBe('EN');
   });
 
-  it('an explicit choice beats the system language, and the buttons are small text', () => {
+  it('is a single small text that shows the language in use, not a list of languages', () => {
     systemLanguages(['de-DE']);
     render(<App />);
-    pick('EN');
-    expect(screen.getByRole('button', { name: /^new scan$/i })).toBeTruthy();
-    expect(pressed('EN')).toBe('true');
-    expect(within(group()).getByRole('button', { name: 'EN' }).textContent).toBe('EN');
-    expect(within(group()).getByRole('button', { name: 'DE' }).textContent).toBe('DE');
+    expect(screen.queryByRole('combobox')).toBeNull();
+    expect(screen.getAllByRole('button', { name: /sprache|language/i })).toHaveLength(1);
+    expect(shown()).toBe('DE');
+    fireEvent.click(toggle());
+    expect(shown()).toBe('EN');
+    fireEvent.click(toggle());
+    expect(shown()).toBe('DE');
   });
 
   it('the PC tab is in German too', () => {

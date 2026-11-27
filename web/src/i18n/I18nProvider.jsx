@@ -41,17 +41,13 @@ export function I18nProvider({ children }) {
 
 export const useI18n = () => useContext(I18nContext);
 
-/** A small "EN | DE" text switch for the top app bar. Highlights the language in use (also when it came from the system). */
+/** One small text in the top app bar: shows the language in use (EN or DE); tapping it switches to the other. */
 export function LanguageSelect() {
   const { lang, setPref } = useI18n();
+  const other = lang === 'de' ? 'en' : 'de';
   return (
-    <div className="lang-switch" role="group" aria-label={t('app.language')}>
-      {[['en', 'EN'], ['de', 'DE']].map(([code, label], index) => (
-        <span key={code} className="lang-switch__item">
-          {index > 0 && <span className="lang-switch__sep" aria-hidden="true">|</span>}
-          <button type="button" lang={code} aria-pressed={lang === code} onClick={() => setPref(code)}>{label}</button>
-        </span>
-      ))}
-    </div>
+    <button type="button" className="lang-switch" lang={lang} aria-label={`${t('app.language')}: ${t(`lang.${other}`)}`} onClick={() => setPref(other)}>
+      {lang.toUpperCase()}
+    </button>
   );
 }

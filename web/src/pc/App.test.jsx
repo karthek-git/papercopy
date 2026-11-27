@@ -154,7 +154,7 @@ describe('PC page language', () => {
     render(<App />);
     expect(screen.getByText('Klinik-PC')).toBeTruthy();
     expect(screen.getByRole('heading', { name: /telefon verbinden/i })).toBeTruthy();
-    fireEvent.click(within(screen.getByRole('group', { name: /sprache/i })).getByRole('button', { name: 'EN' }));
+    fireEvent.click(screen.getByRole('button', { name: /sprache/i }));
     expect(screen.getByText('Hospital PC')).toBeTruthy();
     vi.restoreAllMocks();
   });
