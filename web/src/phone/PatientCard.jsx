@@ -1,4 +1,5 @@
 import ItemRow from './ItemRow.jsx';
+import KeyboardActions from './KeyboardActions.jsx';
 
 const SECTIONS = [
   ['Diagnoses', 'diagnosis', 'diagnoses'],

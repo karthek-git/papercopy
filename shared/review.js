@@ -68,3 +68,32 @@ export function confirmedPayload(patients, selected, flagsByPatient) {
   const flags = patients.flatMap((p) => (flagsByPatient[p.id] ?? []).map((f) => ({ ...f, patientId: p.id })));
   return { patients: out, confirmedIds, flags };
 }
+
+const KIND_BY_CATEGORY = {
+  diagnoses: 'diagnosis',
+  medications: 'medication',
+  allergies: 'allergy',
+  followups: 'followup',
+  freetext: 'freetext',
+};
+const LABEL_MAX = 40;
+const TEXT_MAX = 2000;
+
+function chipLabel(item) {
+  const base = clean(item.substance) || clean(item.text);
+  return base.length > LABEL_MAX ? `${base.slice(0, LABEL_MAX - 1)}…` : base;
+}
+
+/** Items for the custom keyboard: selected only, no patient identifiers. */
+export function toKeyboardItems(patient, selectedIds) {
+  const selected = new Set(selectedIds);
+  return CATEGORIES.flatMap((key) =>
+    (patient[key] ?? [])
+      .filter((item) => selected.has(item.id))
+      .map((item) => ({
+        id: item.id,
+        kind: KIND_BY_CATEGORY[key],
+        label: chipLabel(item),
+        text: formatItemText(KIND_BY_CATEGORY[key], item).slice(0, TEXT_MAX),
+      })));
+}

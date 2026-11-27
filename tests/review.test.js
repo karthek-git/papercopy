@@ -81,3 +81,30 @@ test('confirmedPayload does not mutate its input', () => {
   confirmedPayload([p], { p1: ['d1'] }, {});
   assert.equal(p.medications.length, 2);
 });
+
+import { toKeyboardItems } from '../shared/review.js';
+
+test('toKeyboardItems returns only selected items with kind, label and the copy text', () => {
+  const p = patient();
+  const out = toKeyboardItems(p, ['m1', 'a1']);
+  assert.deepEqual(out.map((i) => [i.id, i.kind]), [['m1', 'medication'], ['a1', 'allergy']]);
+  assert.equal(out[0].text, 'Apixaban 2.5 mg, 1-0-1-0 (changed: 5 mg -> 2.5 mg)');
+  assert.equal(out[0].label, 'Apixaban');
+  assert.equal(out[1].text, 'Allergy: Penicillin');
+});
+
+test('toKeyboardItems truncates a 100-character label to 40 characters ending in an ellipsis and contains no patient name', () => {
+  const p = { ...patient(), name: 'Walter Brunnhuber' };
+  p.medications[0] = med({ id: 'm1', substance: 'A'.repeat(100) });
+  const [item] = toKeyboardItems(p, ['m1']);
+  assert.equal(item.label.length, 40);
+  assert.ok(item.label.endsWith('…'));
+  assert.equal(JSON.stringify(toKeyboardItems(p, ['m1', 'd1', 'a1'])).includes(p.name), false);
+});
+
+test('toKeyboardItems caps very long text at 2000 characters', () => {
+  const p = patient();
+  p.freetext = [plain('t1', 'x'.repeat(5000))];
+  const [item] = toKeyboardItems(p, ['t1']);
+  assert.equal(item.text.length, 2000);
+});

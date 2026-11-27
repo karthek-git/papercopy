@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { encryptJson } from '@shared/crypto.js';
 import { safetyFlags } from '@shared/flags.js';
 import { confirmedPayload, initialSelection } from '@shared/review.js';
+import { clearKeyboard } from '@shared/bridge.js';
 import { extract, fetchHealth } from '../lib/api.js';
 import { resizeImage } from '../lib/resizeImage.js';
 import { sendToPc } from '../lib/relayClient.js';
@@ -83,6 +84,7 @@ export default function App() {
       setSelected({});
       setViewer(null);
       pairing.forget();
+      clearKeyboard();
       setStep('sent');
     } catch (e) {
       setError(e.message);

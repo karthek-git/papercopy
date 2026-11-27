@@ -72,6 +72,8 @@ describe('phone App with a pairing', () => {
       close() { setTimeout(() => this.onclose?.({ code: 1000 }), 0); }
     }
     vi.stubGlobal('WebSocket', FakeWebSocket);
+    const bridgeMessages = [];
+    globalThis.webkit = { messageHandlers: { keyboardBridge: { postMessage: (m) => bridgeMessages.push(m) } } };
 
     render(<App />);
     await readDocuments();
@@ -88,6 +90,8 @@ describe('phone App with a pairing', () => {
     expect(payload.confirmedIds.p2).toContain('m1');
     expect(window.location.hash).toBe('');
     expect(window.location.search).toBe('');
+    expect(bridgeMessages).toContainEqual({ type: 'clear' });
+    delete globalThis.webkit;
     vi.unstubAllGlobals();
   });
 });
