@@ -36,10 +36,10 @@ export async function chatCompletionsExtract({ url, headers = {}, model, images,
         role: 'user',
         content: [
           { type: 'text', text: 'Extract the structured data from these document pages.' },
-          ...images.map((img) => ({
-            type: 'image_url',
-            image_url: { url: `data:${img.mediaType};base64,${img.data}`, detail: 'high' },
-          })),
+          ...images.flatMap((img, i) => [
+            { type: 'text', text: `Page ${i + 1}:` },
+            { type: 'image_url', image_url: { url: `data:${img.mediaType};base64,${img.data}`, detail: 'high' } },
+          ]),
         ],
       },
     ],

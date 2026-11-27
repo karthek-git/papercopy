@@ -34,7 +34,9 @@ export function createApp({ provider = getProvider(process.env), publicUrl = pro
   app.post('/api/extract', async (req, res) => {
     try {
       checkImages(req.body?.images);
-      res.json(await extractDocuments(req.body.images, provider));
+      const pageOffset = req.body.pageOffset === undefined ? 0 : req.body.pageOffset;
+      if (!Number.isInteger(pageOffset) || pageOffset < 0 || pageOffset > 1000) throw httpError(400, 'pageOffset must be a whole number from 0 to 1000');
+      res.json(await extractDocuments(req.body.images, provider, { pageOffset }));
     } catch (err) {
       const status = Number.isInteger(err.status) && err.status >= 400 && err.status < 600 ? err.status : 500;
       res.status(status).json({ error: status === 500 ? 'Extraction failed' : err.message });

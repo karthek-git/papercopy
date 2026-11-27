@@ -67,3 +67,18 @@ test('every message says please check and none gives treatment advice', () => {
     assert.doesNotMatch(f.message, /should (take|stop|start)/i);
   }
 });
+
+test('a patient with nothing extracted gets the nothing-extracted flag naming the patient', () => {
+  const empty = { name: 'Hildegard Wimmer', dob: '1939-02-03', documents: [], diagnoses: [], medications: [], allergies: [], followups: [], freetext: [] };
+  const flags = safetyFlags(empty);
+  assert.deepEqual(flags.map((f) => f.id), ['nothing-extracted']);
+  assert.match(flags[0].message, /Hildegard Wimmer/);
+  assert.match(flags[0].message, /please check/i);
+  assert.deepEqual(flags[0].itemIds, []);
+});
+
+test('a patient with only a free-text item is not flagged as empty', () => {
+  const p = byName('Sedlmair');
+  p.diagnoses = []; p.medications = []; p.allergies = []; p.followups = [];
+  assert.equal(ids(safetyFlags(p)).includes('nothing-extracted'), false);
+});

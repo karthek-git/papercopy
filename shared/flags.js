@@ -45,5 +45,15 @@ export function safetyFlags(patient) {
       itemIds: [...anticoagulants, ...nsaids].map((m) => m.id),
     });
   }
+
+  const lists = ['diagnoses', 'medications', 'allergies', 'followups', 'freetext'];
+  if (lists.every((key) => (patient[key] ?? []).length === 0)) {
+    flags.push({
+      id: 'nothing-extracted',
+      severity: 'check',
+      message: `Nothing was extracted for ${patient.name}, please check the scan.`,
+      itemIds: [],
+    });
+  }
   return flags;
 }

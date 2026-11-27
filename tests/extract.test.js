@@ -27,6 +27,19 @@ test('extractDocuments gives every patient a stable id p1, p2, ...', async () =>
   assert.deepEqual(patients.map((p) => p.id), ['p1', 'p2']);
 });
 
+test('pageOffset shifts every source page and document page to global numbers', async () => {
+  const { patients } = await extractDocuments([IMAGE], fake(structuredClone(fixture)), { pageOffset: 3 });
+  const brunnhuber = patients[0];
+  assert.equal(brunnhuber.diagnoses[0].source.page, 4);
+  assert.deepEqual(brunnhuber.documents.map((d) => d.page), [4, 6, 7]);
+  assert.equal(brunnhuber.allergies.find((a) => a.id === 'a2').source.page, 4);
+});
+
+test('without pageOffset pages stay as the model reported them', async () => {
+  const { patients } = await extractDocuments([IMAGE], fake(structuredClone(fixture)));
+  assert.equal(patients[0].diagnoses[0].source.page, 1);
+});
+
 test('provider output that fails validation is a 422', async () => {
   await assert.rejects(extractDocuments([IMAGE], fake({})), (e) => e.status === 422);
 });
@@ -49,6 +62,17 @@ test('endpoint rejects empty images, wrong media types and more than 20 images w
     assert.equal((await post(base, {})).status, 400);
     assert.equal((await post(base, { images: [{ mediaType: 'application/pdf', data: 'QUJD' }] })).status, 400);
     assert.equal((await post(base, { images: Array(21).fill(IMAGE) })).status, 400);
+  });
+});
+
+test('endpoint rejects an invalid pageOffset with 400 and accepts a valid one', async () => {
+  await withServer({ name: 'demo', extract: async () => structuredClone(fixture) }, async (base) => {
+    for (const bad of [-1, 1.5, 'x', 1001, null]) {
+      assert.equal((await post(base, { images: [IMAGE], pageOffset: bad })).status, 400, `pageOffset ${bad}`);
+    }
+    const ok = await post(base, { images: [IMAGE], pageOffset: 6 });
+    assert.equal(ok.status, 200);
+    assert.equal((await ok.json()).patients[0].diagnoses[0].source.page, 7);
   });
 });
 

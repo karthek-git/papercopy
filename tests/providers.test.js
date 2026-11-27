@@ -137,3 +137,15 @@ test('demo provider returns Brunnhuber and Sedlmair as separate patients', async
   const out = await getProvider({}).extract(IMAGES);
   assert.deepEqual(out.patients.map((p) => p.name), ['Walter Brunnhuber', 'Anton Sedlmair']);
 });
+
+test('each image is preceded by a "Page n:" label so the page index matches the image order', async () => {
+  const { fn, calls } = recorder('{"patients":[]}');
+  const two = [{ mediaType: 'image/jpeg', data: 'QUJD' }, { mediaType: 'image/png', data: 'REVG' }];
+  await getProvider(AZURE_ENV, { fetch: fn }).extract(two);
+  const parts = calls[0].body.messages.at(-1).content;
+  const firstImage = parts.findIndex((p) => p.type === 'image_url');
+  assert.equal(parts[firstImage - 1].text, 'Page 1:');
+  assert.equal(parts[firstImage + 1].text, 'Page 2:');
+  assert.equal(parts[firstImage + 2].type, 'image_url');
+  assert.equal(parts[firstImage + 2].image_url.url, 'data:image/png;base64,REVG');
+});
