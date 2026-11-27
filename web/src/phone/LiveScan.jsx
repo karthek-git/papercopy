@@ -3,6 +3,7 @@ import { ScanDetector } from '@shared/scanDetect.js';
 import { createCamera as realCreateCamera } from '../lib/camera.js';
 import { useModal } from '../ui/useModal.js';
 import Icon from '../ui/Icon.jsx';
+import PageThumbs from '../ui/PageThumbs.jsx';
 
 const POLL_MS = 150;
 
@@ -138,42 +139,31 @@ export default function LiveScan({
 
   return (
     <section className="livescan">
-      <div>
-        <h2>Scan with camera</h2>
-        <p className="supporting">Hold each page still, then turn to the next. Photos are sent for reading as you scan.</p>
+      <div className="livescan__top">
+        <button type="button" className="icon-btn" onClick={onCancel} aria-label="Cancel scanning"><Icon name="close" /></button>
+        <p role="status" className="chip livescan__count">
+          {pages.length} {pages.length === 1 ? 'page' : 'pages'}, {sentCount} sent for reading
+        </p>
       </div>
+      <p className="supporting">Hold each page still, then turn to the next. Photos are sent for reading as you scan.</p>
       <div className="livescan__stage" ref={stage}>
         {status === 'starting' && <p>Checking the camera…</p>}
         {flash && <div className="livescan__flash" aria-hidden="true" />}
       </div>
-      <p role="status" className="muted">
-        {pages.length} {pages.length === 1 ? 'page' : 'pages'}, {sentCount} sent for reading
-      </p>
-      {pages.length > 0 && (
-        <ul className="thumbs">
-          {pages.map((page, i) => (
-            <li key={page.previewUrl + i}>
-              <img src={page.previewUrl} alt={`Scanned page ${i + 1}`} />
-              <span className="thumbs__num" aria-hidden="true">{i + 1}</span>
-              {i < sentCount
-                ? <span className="thumbs__badge thumbs__badge--sent" role="img" aria-label="sent for reading"><Icon name="check" size={16} /></span>
-                : <button type="button" className="thumbs__badge" onClick={() => onRemove(i)} aria-label={`Remove page ${i + 1}`}><Icon name="close" size={16} /></button>}
-            </li>
-          ))}
-        </ul>
-      )}
+      <PageThumbs pages={pages} sentCount={sentCount} onRemove={onRemove} />
       {error && (
         <div className="banner banner--error" role="alert">
           <Icon name="error" />
           <p>{error}</p>
         </div>
       )}
-      <div className="livescan__actions">
-        <button type="button" className="btn btn--text" onClick={onCancel}>Cancel scanning</button>
-        <button type="button" className="btn btn--tonal btn--icon-lead" onClick={manualCapture} disabled={status !== 'ready'}>
-          <Icon name="camera" size={18} />Capture
-        </button>
-        <button type="button" className="btn btn--filled" onClick={finish}>Done</button>
+      <div className="fab-bar fab-bar--scan">
+        <div className="fab-bar__inner">
+          <button type="button" className="fab fab--capture" onClick={manualCapture} disabled={status !== 'ready'} aria-label="Capture">
+            <Icon name="camera" size={32} />
+          </button>
+          <button type="button" className="btn btn--filled btn--fab" onClick={finish}>Done</button>
+        </div>
       </div>
       {idle && <FinishedDialog onDone={finish} onKeep={keepScanning} />}
     </section>

@@ -14,7 +14,10 @@ import CaptureStep from './CaptureStep.jsx';
 import LiveScan from './LiveScan.jsx';
 import ReviewStep from './ReviewStep.jsx';
 import ScanViewer from './ScanViewer.jsx';
-import PairDialog from './PairDialog.jsx';
+import PairTab from './PairTab.jsx';
+import HomeScreen from './HomeScreen.jsx';
+import NavigationBar from '../ui/NavigationBar.jsx';
+import ConfirmDialog from '../ui/ConfirmDialog.jsx';
 import { pageStatus } from './PageStrip.jsx';
 import Icon from '../ui/Icon.jsx';
 import '../styles.css';
@@ -34,7 +37,9 @@ export default function App() {
   const [selected, setSelected] = useState({});
   const [viewer, setViewer] = useState(null);
   const [sending, setSending] = useState(false);
-  const [pairOpen, setPairOpen] = useState(false);
+  const [tab, setTab] = useState('scan'); // scan | pair
+  const [returnToScan, setReturnToScan] = useState(false);
+  const [confirmNew, setConfirmNew] = useState(false);
   const [error, setError] = useState(null);
 
   useEffect(() => {
@@ -132,6 +137,40 @@ export default function App() {
     });
   }
 
+  /** Forgets every page, result and choice (not the pairing). */
+  function clearScan() {
+    images.forEach((img) => URL.revokeObjectURL?.(img.previewUrl));
+    setImages([]);
+    setQueue(makeQueue());
+    setAllPatients([]);
+    setExcluded(new Set());
+    setScope(null);
+    setSelected({});
+    setViewer(null);
+    clearKeyboard();
+  }
+
+  function startNewScan() {
+    clearScan();
+    setError(null);
+    setStep('capture');
+    setTab('scan');
+  }
+
+  function openPair(fromReview) {
+    setReturnToScan(fromReview);
+    setTab('pair');
+  }
+
+  function handlePair(text) {
+    const problem = pairing.pairFromLink(text);
+    if (!problem && returnToScan) {
+      setReturnToScan(false);
+      setTab('scan');
+    }
+    return problem;
+  }
+
   async function send() {
     setSending(true);
     setError(null);
@@ -139,16 +178,8 @@ export default function App() {
       const payload = confirmedPayload(patients, selected, flagsByPatient);
       const ciphertext = await encryptJson(pairing.key, { ...payload, provider });
       await sendToPc({ session: pairing.session, ciphertext });
-      images.forEach((img) => URL.revokeObjectURL?.(img.previewUrl));
-      setImages([]);
-      setQueue(makeQueue());
-      setAllPatients([]);
-      setExcluded(new Set());
-      setScope(null);
-      setSelected({});
-      setViewer(null);
+      clearScan();
       pairing.forget();
-      clearKeyboard();
       setStep('sent');
     } catch (e) {
       setError(e.message);
@@ -162,72 +193,98 @@ export default function App() {
       <header className="top-app-bar">
         <h1>Paper-to-PC</h1>
       </header>
-      {step === 'reading' && (
-        <section className="card reading">
-          <div className="progress" aria-hidden="true" />
-          <h2>Reading documents</h2>
-          <p role="status" className="supporting">
-            Reading documents…
-            {queueState.batches.length > 0 && ` batch ${queueState.batches.filter((b) => b.status === 'done').length} of ${queueState.batches.length} done`}
-          </p>
-        </section>
+      {tab === 'pair' && <PairTab paired={pairing.paired} onPair={handlePair} onDisconnect={pairing.forget} />}
+      {tab === 'scan' && (
+        <>
+          {step === 'reading' && (
+            <section className="card reading">
+              <div className="progress" aria-hidden="true" />
+              <h2>Reading documents</h2>
+              <p role="status" className="supporting">
+                Reading documents…
+                {queueState.batches.length > 0 && ` batch ${queueState.batches.filter((b) => b.status === 'done').length} of ${queueState.batches.length} done`}
+              </p>
+            </section>
+          )}
+          {step === 'capture' && images.length === 0 && (
+            <HomeScreen
+              onNewScan={() => { setError(null); setStep('scan'); }}
+              onAdd={addFiles}
+              onNativeScan={isNativeScanner() ? nativeScan : undefined}
+              error={error}
+            />
+          )}
+          {step === 'capture' && images.length > 0 && (
+            <CaptureStep
+              images={images}
+              sentCount={queueState.sent}
+              onAdd={addFiles}
+              onRemove={removeImage}
+              onToggleExclude={toggleExclude}
+              statuses={statuses}
+              onRead={readDocuments}
+              onScan={() => { setError(null); setStep('scan'); }}
+              onNativeScan={isNativeScanner() ? nativeScan : undefined}
+              error={error}
+            />
+          )}
+          {step === 'scan' && (
+            <LiveScan
+              pages={images}
+              sentCount={queueState.sent}
+              onPage={addPage}
+              onRemove={removeImage}
+              onDone={readDocuments}
+              onCancel={() => setStep('capture')}
+            />
+          )}
+          {step === 'review' && (
+            <ReviewStep
+              patients={patients}
+              keptPatients={keptPatients}
+              analysis={analysis}
+              images={images}
+              excluded={excluded}
+              scope={scope}
+              needsChoice={needsChoice}
+              onScope={setScope}
+              onScanMore={() => setStep('capture')}
+              onOpenPage={(page) => setViewer({ page, bbox: null })}
+              selected={selected}
+              flagsByPatient={flagsByPatient}
+              onToggle={toggle}
+              onShowScan={(item) => setViewer({ page: item.source?.page, bbox: item.source?.bbox })}
+              demo={provider === 'demo'}
+              paired={pairing.paired}
+              sending={sending}
+              error={error}
+              onSend={send}
+              onPair={() => openPair(true)}
+              onNewScan={() => setConfirmNew(true)}
+            />
+          )}
+          {step === 'sent' && (
+            <>
+              <div className="banner banner--success">
+                <Icon name="check" />
+                <p role="status">Sent. The photos and results were cleared from this page.</p>
+              </div>
+              <button type="button" className="btn btn--filled btn--icon-lead" onClick={startNewScan}>
+                <Icon name="camera" size={18} />New scan
+              </button>
+            </>
+          )}
+        </>
       )}
-      {step === 'capture' && (
-        <CaptureStep
-          images={images}
-          sentCount={queueState.sent}
-          onAdd={addFiles}
-          onRemove={removeImage}
-          onToggleExclude={toggleExclude}
-          statuses={statuses}
-          onRead={readDocuments}
-          onScan={() => { setError(null); setStep('scan'); }}
-          onNativeScan={isNativeScanner() ? nativeScan : undefined}
-          error={error}
+      {!(tab === 'scan' && step === 'scan') && <NavigationBar tab={tab} onChange={setTab} paired={pairing.paired} />}
+      {confirmNew && (
+        <ConfirmDialog
+          title="Start a new scan?"
+          text="The pages and results on this screen will be cleared. Anything already sent to the PC is not affected."
+          confirmLabel="Start new scan"
+          onConfirm={() => { setConfirmNew(false); startNewScan(); }}
+          onCancel={() => setConfirmNew(false)}
         />
-      )}
-      {step === 'scan' && (
-        <LiveScan
-          pages={images}
-          sentCount={queueState.sent}
-          onPage={addPage}
-          onRemove={removeImage}
-          onDone={readDocuments}
-          onCancel={() => setStep('capture')}
-        />
-      )}
-      {step === 'review' && (
-        <ReviewStep
-          patients={patients}
-          keptPatients={keptPatients}
-          analysis={analysis}
-          images={images}
-          excluded={excluded}
-          scope={scope}
-          needsChoice={needsChoice}
-          onScope={setScope}
-          onScanMore={() => setStep('capture')}
-          onOpenPage={(page) => setViewer({ page, bbox: null })}
-          selected={selected}
-          flagsByPatient={flagsByPatient}
-          onToggle={toggle}
-          onShowScan={(item) => setViewer({ page: item.source?.page, bbox: item.source?.bbox })}
-          demo={provider === 'demo'}
-          paired={pairing.paired}
-          sending={sending}
-          error={error}
-          onSend={send}
-          onPair={() => setPairOpen(true)}
-        />
-      )}
-      {step === 'sent' && (
-        <div className="banner banner--success">
-          <Icon name="check" />
-          <p role="status">Sent. The photos and results were cleared from this page.</p>
-        </div>
-      )}
-      {pairOpen && !pairing.paired && (
-        <PairDialog onPair={(text) => { const problem = pairing.pairFromLink(text); if (!problem) setPairOpen(false); return problem; }} onClose={() => setPairOpen(false)} />
       )}
       {viewer && <ScanViewer images={images} page={viewer.page} bbox={viewer.bbox} onClose={() => setViewer(null)} />}
     </main>

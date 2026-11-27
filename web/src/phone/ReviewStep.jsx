@@ -43,11 +43,16 @@ function MixedBanner({ keptPatients, analysis, imageCount, scope, onScope, onSca
 export default function ReviewStep({
   patients, keptPatients, analysis, images, excluded, scope, needsChoice,
   selected, flagsByPatient, onToggle, onShowScan, onOpenPage, onScope, onScanMore,
-  demo, paired, sending, error, onSend, onPair,
+  demo, paired, sending, error, onSend, onPair, onNewScan,
 }) {
   return (
     <>
-      <h2>Check and copy</h2>
+      <div className="section-row">
+        <h2>Check and copy</h2>
+        <button type="button" className="btn btn--text btn--small btn--icon-lead" onClick={onNewScan}>
+          <Icon name="camera" size={18} />New scan
+        </button>
+      </div>
       {demo && (
         <div className="banner banner--error" role="alert">
           <Icon name="warning" />
@@ -74,21 +79,19 @@ export default function ReviewStep({
           <p>{error}</p>
         </div>
       )}
-      <div className="bottom-bar">
-        <div className="bottom-bar__inner">
-          {paired && needsChoice && <p className="muted">Choose which patients to include first.</p>}
+      <div className="fab-bar">
+        <div className="fab-bar__inner">
+          {paired && needsChoice && <p className="fab-bar__hint">Choose which patients to include first.</p>}
+          {!paired && <p className="fab-bar__hint">Copy items above, or send them to a PC.</p>}
           {paired ? (
-            <button type="button" className="btn btn--filled btn--icon-lead" disabled={sending || needsChoice} onClick={onSend}>
+            <button type="button" className="btn btn--filled btn--fab btn--icon-lead" disabled={sending || needsChoice} onClick={onSend}>
               <Icon name="send" size={18} />
               {sending ? 'Sending…' : 'Confirm and send to PC'}
             </button>
           ) : (
-            <>
-              <p className="muted">Copy items above, or send them to a PC.</p>
-              <button type="button" className="btn btn--tonal btn--icon-lead" onClick={onPair}>
-                <Icon name="qr" size={18} />Pair with a PC
-              </button>
-            </>
+            <button type="button" className="btn btn--tonal btn--fab btn--icon-lead" onClick={onPair}>
+              <Icon name="qr" size={18} />Pair with a PC
+            </button>
           )}
         </div>
       </div>

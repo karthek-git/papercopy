@@ -21,14 +21,23 @@ It needs Python 3 with Pillow for the icons. A test fails if the manifest or ico
 
 ## Starting the phone app without a PC
 
-The phone page works on its own: open `https://<server>:3000/phone.html` directly (no pairing link),
-scan or choose photos, review and copy items. You only need a PC when you want to **send** items to it:
-tap **Pair with a PC** on the review screen, then scan the QR code shown on the PC page with the app's own
-camera, or paste the link from the PC page ("Copy link"). The scanned results stay on the phone while you
-pair. Only a link from the same server is accepted, and the key is kept in memory only.
+The phone app has two tabs at the bottom, and they are independent:
+
+- **Scan** opens on a home screen with **New scan** (live camera), **Take or choose photos**, and the iPhone
+  scanner when available. Scan, review and copy items without any PC. Your scan survives switching tabs.
+  **New scan** (top of the review screen, with a confirmation) clears the screen and starts over.
+- **PC** is where you pair with the hospital PC: scan the QR code shown on the PC page with the app's own
+  camera, or paste its link ("Copy link" on the PC page). The tab shows whether you are paired and has a
+  Disconnect button. **Pair with a PC** on the review screen jumps to this tab and returns to your results
+  when pairing succeeds.
+
+The live camera is full screen (the tab bar is hidden) with **Capture** and **Done** buttons floating at the
+bottom and the pages in a single row that scrolls sideways. On the other screens the main action
+(**Read documents**, **Confirm and send to PC**) floats above the tab bar. Only a link from the same server is
+accepted for pairing, and the key is kept in memory only.
 
 To install it like an app on the iPhone: open the page in Safari, Share > Add to Home Screen. It then
-opens full screen, straight into scanning.
+opens full screen, straight into the Scan tab.
 
 ## Reconciliation across documents (medications, diagnoses, follow-ups, allergies)
 

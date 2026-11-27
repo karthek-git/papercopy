@@ -110,6 +110,29 @@ describe('LiveScan', () => {
     expect(onRemove).toHaveBeenCalledWith(2);
   });
 
+  it('shows the pages as a single scrolling row and scrolls to the newest page when one is added', async () => {
+    const scrollTo = vi.fn();
+    const original = HTMLElement.prototype.scrollTo;
+    HTMLElement.prototype.scrollTo = scrollTo;
+    const page = (n) => ({ mediaType: 'image/jpeg', data: `D${n}`, previewUrl: `blob:${n}` });
+    const props = { createCamera: async () => fakeCamera(), sentCount: 0, onPage: vi.fn(), onRemove: vi.fn(), onDone: vi.fn(), onCancel: vi.fn() };
+    const { rerender } = render(<LiveScan {...props} pages={[page(1)]} />);
+    await advance(50);
+    expect(screen.getByRole('list', { name: /scanned pages/i }).className).toMatch(/strip/);
+    scrollTo.mockClear();
+    rerender(<LiveScan {...props} pages={[page(1), page(2)]} />);
+    await advance(50);
+    expect(scrollTo).toHaveBeenCalled();
+    HTMLElement.prototype.scrollTo = original;
+  });
+
+  it('cancels from the close button in the top row', async () => {
+    const { onCancel } = setup();
+    await advance(50);
+    fireEvent.click(screen.getByRole('button', { name: /cancel scanning/i }));
+    expect(onCancel).toHaveBeenCalled();
+  });
+
   it('stops the camera when it unmounts', async () => {
     const { camera, unmount } = setup();
     await advance(100);

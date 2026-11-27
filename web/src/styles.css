@@ -27,6 +27,8 @@
   --md-elevation-2: 0 1px 2px rgb(0 0 0 / 30%), 0 2px 6px 2px rgb(0 0 0 / 15%);
   --md-elevation-3: 0 1px 3px rgb(0 0 0 / 30%), 0 4px 8px 3px rgb(0 0 0 / 15%);
 
+  --nav-h: 80px;
+
   /* Motion */
   --md-ease: cubic-bezier(0.2, 0, 0, 1);
   --md-dur-short: 150ms;
@@ -69,7 +71,7 @@ img { display: block; }
 .app {
   max-width: 40rem;
   margin: 0 auto;
-  padding: 0 16px calc(104px + env(safe-area-inset-bottom));
+  padding: 0 16px calc(var(--nav-h) + 112px + env(safe-area-inset-bottom));
   display: grid;
   gap: 16px;
   align-content: start;
@@ -294,7 +296,7 @@ input[type='checkbox']:checked::after {
 /* ---------- Thumbnails (pages) ---------- */
 .thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 12px; }
 .thumbs li { position: relative; }
-.thumbs img {
+.thumbs img, .strip img {
   width: 100%; aspect-ratio: 3 / 4; object-fit: cover;
   border-radius: var(--md-shape-md);
   border: 1px solid var(--md-sys-color-outline-variant);
@@ -490,3 +492,101 @@ dialog.dialog .btn--block + .field { margin-top: 16px; }
 .earlier summary::after { content: '▾'; transition: transform var(--md-dur-short) var(--md-ease); }
 .earlier[open] summary::after { transform: rotate(180deg); }
 .earlier .items { padding: 0 12px 8px; }
+
+
+/* ---------- Navigation bar (Material 3) ---------- */
+.navbar {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  z-index: 7;
+  height: calc(var(--nav-h) + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  display: flex;
+  justify-content: center;
+  background: var(--md-sys-color-surface-container);
+}
+.navbar__item {
+  flex: 1;
+  max-width: 14rem;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 4px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  color: var(--md-sys-color-on-surface-variant);
+  font: var(--md-label-medium);
+}
+.navbar__item--active { color: var(--md-sys-color-on-surface); }
+.navbar__pill {
+  position: relative;
+  width: 64px; height: 32px;
+  display: grid; place-items: center;
+  border-radius: var(--md-shape-full);
+  transition: background var(--md-dur-short) var(--md-ease);
+}
+.navbar__item:hover .navbar__pill { background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent); }
+.navbar__item--active .navbar__pill,
+.navbar__item--active:hover .navbar__pill { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+.navbar__dot {
+  position: absolute; top: 3px; right: 15px;
+  width: 9px; height: 9px;
+  border-radius: 50%;
+  background: var(--md-sys-color-primary);
+  border: 2px solid var(--md-sys-color-surface-container);
+}
+
+/* ---------- Floating actions (above the navigation bar) ---------- */
+.fab-bar {
+  position: fixed;
+  left: 0; right: 0;
+  bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 12px);
+  z-index: 6;
+  padding: 0 16px;
+  pointer-events: none;
+}
+.fab-bar__inner { max-width: 40rem; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.fab-bar__inner > * { pointer-events: auto; }
+.fab-bar--scan { bottom: calc(env(safe-area-inset-bottom) + 16px); }
+.fab-bar--scan .fab-bar__inner { flex-direction: row; justify-content: center; gap: 16px; }
+.btn--fab { min-height: 56px; padding: 0 24px; border-radius: var(--md-shape-lg); box-shadow: var(--md-elevation-3); }
+.btn--fab:disabled { box-shadow: none; }
+.fab-bar__hint {
+  padding: 6px 14px;
+  border-radius: var(--md-shape-full);
+  background: var(--md-sys-color-inverse-surface);
+  color: var(--md-sys-color-inverse-on-surface);
+  font: var(--md-label-medium);
+  box-shadow: var(--md-elevation-2);
+}
+.fab {
+  width: 72px; height: 72px;
+  display: grid; place-items: center;
+  border: 0;
+  border-radius: var(--md-shape-xl);
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+  box-shadow: var(--md-elevation-3);
+  cursor: pointer;
+}
+.fab:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: none; }
+
+/* ---------- Single-row page strip ---------- */
+.strip {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding: 10px 4px 6px;
+  margin: 4px -4px 0;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+}
+.strip .thumb { flex: none; width: 76px; scroll-snap-align: start; }
+.actions-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.section-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.section-row .btn { margin-right: -12px; }
+
+/* ---------- Live scan layout ---------- */
+.livescan__top { display: flex; align-items: center; gap: 8px; margin: 0 -8px; }
+.livescan__count { margin-left: auto; }

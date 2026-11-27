@@ -217,12 +217,12 @@ describe('background extraction in batches', () => {
     expect(extract).toHaveBeenCalledTimes(2);
   });
 
-  it('opens the live scanner from the Scan with camera button and returns to the file picker when no camera is available', async () => {
+  it('opens the live scanner from the New scan button and returns to the home screen when no camera is available', async () => {
     render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: /scan with camera/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^new scan$/i }));
     expect(await screen.findByText(/no camera available|needs https/i)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /use the file picker/i }));
-    expect(screen.getByRole('button', { name: /scan with camera/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^new scan$/i })).toBeTruthy();
   });
 });
 
@@ -443,55 +443,145 @@ describe('demo mode warning', () => {
   });
 });
 
-describe('pairing later, inside the app', () => {
+describe('navigation, home and the PC tab', () => {
   const KEY = 'A'.repeat(43);
   const SESSION = 'abcdefghijklmnopqrstuvwx';
   const link = (host = window.location.host) => `http://${host}/phone.html?s=${SESSION}#k=${KEY}`;
+  const nav = () => within(screen.getByRole('navigation', { name: /main/i }));
+  const pasteAndPair = (value) => {
+    fireEvent.change(screen.getByRole('textbox', { name: /pairing link/i }), { target: { value } });
+    fireEvent.click(screen.getByRole('button', { name: /^pair$/i }));
+  };
 
-  async function openPairDialog() {
+  it('starts on a home screen with New scan, and a Scan tab and a PC tab', () => {
+    render(<App />);
+    expect(screen.getByRole('button', { name: /^new scan$/i })).toBeTruthy();
+    expect(screen.getByText(/take or choose photos/i)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /read documents/i })).toBeNull();
+    expect(nav().getByRole('button', { name: /^scan$/i }).getAttribute('aria-current')).toBe('page');
+    expect(nav().getByRole('button', { name: /^pc/i }).getAttribute('aria-current')).toBeNull();
+  });
+
+  it('the PC tab shows the pairing screen, and the tabs switch back and forth', () => {
+    render(<App />);
+    fireEvent.click(nav().getByRole('button', { name: /^pc/i }));
+    expect(screen.getByRole('heading', { name: /not paired with a pc/i })).toBeTruthy();
+    expect(nav().getByRole('button', { name: /^pc/i }).getAttribute('aria-current')).toBe('page');
+    expect(screen.queryByRole('button', { name: /^new scan$/i })).toBeNull();
+    fireEvent.click(nav().getByRole('button', { name: /^scan$/i }));
+    expect(screen.getByRole('button', { name: /^new scan$/i })).toBeTruthy();
+  });
+
+  it('pairing works on its own, before any scan: a pasted link pairs, and a later scan can be sent without any dialog', async () => {
+    render(<App />);
+    fireEvent.click(nav().getByRole('button', { name: /^pc/i }));
+    pasteAndPair(link());
+    expect(await screen.findByRole('heading', { name: /^paired with a pc$/i })).toBeTruthy();
+    expect(nav().getByRole('button', { name: /^pc, paired$/i })).toBeTruthy();
+    fireEvent.click(nav().getByRole('button', { name: /^scan$/i }));
+    await readDocuments();
+    fireEvent.click(screen.getByRole('button', { name: /include everyone/i }));
+    expect(screen.getByRole('button', { name: /confirm and send to pc/i }).disabled).toBe(false);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('scanned results survive switching to the PC tab and back', async () => {
+    render(<App />);
+    await readDocuments();
+    fireEvent.click(nav().getByRole('button', { name: /^pc/i }));
+    expect(screen.queryByRole('heading', { name: 'Walter Brunnhuber' })).toBeNull();
+    fireEvent.click(nav().getByRole('button', { name: /^scan$/i }));
+    expect(screen.getByRole('heading', { name: 'Walter Brunnhuber' })).toBeTruthy();
+  });
+
+  it('Pair with a PC on the review screen opens the PC tab, and after pairing returns to the review with the results intact', async () => {
     render(<App />);
     await readDocuments();
     fireEvent.click(screen.getByRole('button', { name: /pair with a pc/i }));
-    return screen.findByRole('dialog', { name: /pair with a pc/i });
-  }
-
-  it('opens a pairing dialog, accepts a pasted link from this server and then offers to send', async () => {
-    const dialog = await openPairDialog();
-    fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: link() } });
-    fireEvent.click(within(dialog).getByRole('button', { name: /^pair$/i }));
-    expect(await screen.findByRole('button', { name: /confirm and send to pc/i })).toBeTruthy();
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.queryByRole('button', { name: /pair with a pc/i })).toBeNull();
+    expect(screen.getByRole('heading', { name: /not paired with a pc/i })).toBeTruthy();
+    pasteAndPair(link());
+    expect(await screen.findByRole('heading', { name: 'Walter Brunnhuber' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /confirm and send to pc/i })).toBeTruthy();
+    expect(nav().getByRole('button', { name: /^scan$/i }).getAttribute('aria-current')).toBe('page');
   });
 
-  it('refuses a link from another server and keeps the dialog open with the reason', async () => {
-    const dialog = await openPairDialog();
-    fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: link('evil.example.com') } });
-    fireEvent.click(within(dialog).getByRole('button', { name: /^pair$/i }));
-    expect(await within(dialog).findByText(/another server/i)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /confirm and send to pc/i })).toBeNull();
+  it('refuses a link from another server and keeps the PC tab with the reason', async () => {
+    render(<App />);
+    fireEvent.click(nav().getByRole('button', { name: /^pc/i }));
+    pasteAndPair(link('evil.example.com'));
+    expect(await screen.findByText(/another server/i)).toBeTruthy();
+    expect(screen.getByRole('heading', { name: /not paired with a pc/i })).toBeTruthy();
   });
 
   it('refuses text that is not a pairing link', async () => {
-    const dialog = await openPairDialog();
-    fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: 'hello' } });
-    fireEvent.click(within(dialog).getByRole('button', { name: /^pair$/i }));
-    expect(await within(dialog).findByText(/pairing link/i)).toBeTruthy();
+    render(<App />);
+    fireEvent.click(nav().getByRole('button', { name: /^pc/i }));
+    pasteAndPair('hello');
+    expect(await screen.findByText(/pairing link/i)).toBeTruthy();
   });
 
-  it('Cancel closes the dialog without pairing', async () => {
-    const dialog = await openPairDialog();
-    fireEvent.click(within(dialog).getByRole('button', { name: /cancel/i }));
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.getByRole('button', { name: /pair with a pc/i })).toBeTruthy();
+  it('Disconnect forgets the pairing', async () => {
+    render(<App />);
+    fireEvent.click(nav().getByRole('button', { name: /^pc/i }));
+    pasteAndPair(link());
+    await screen.findByRole('heading', { name: /^paired with a pc$/i });
+    fireEvent.click(screen.getByRole('button', { name: /disconnect/i }));
+    expect(screen.getByRole('heading', { name: /not paired with a pc/i })).toBeTruthy();
+    expect(nav().getByRole('button', { name: /^pc, not paired$/i })).toBeTruthy();
   });
 
-  it('the app works without ever pairing: copy still works and nothing mentions a missing PC as an error', async () => {
+  it('the app works without ever pairing: copy still works', async () => {
     render(<App />);
     await readDocuments();
-    expect(screen.queryByRole('alert', { name: /not paired/i })).toBeNull();
     fireEvent.click(screen.getAllByRole('button', { name: /^copy$/i })[0]);
     expect(copyText).toHaveBeenCalled();
+  });
+});
+
+describe('starting a new scan', () => {
+  it('New scan on the review screen asks first; Cancel keeps the results, confirming clears them and shows the home screen', async () => {
+    render(<App />);
+    await readDocuments();
+    fireEvent.click(screen.getByRole('button', { name: /^new scan$/i }));
+    const dialog = await screen.findByRole('dialog', { name: /start a new scan/i });
+    fireEvent.click(within(dialog).getByRole('button', { name: /^cancel$/i }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Walter Brunnhuber' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /^new scan$/i }));
+    fireEvent.click(within(await screen.findByRole('dialog', { name: /start a new scan/i })).getByRole('button', { name: /start new scan/i }));
+    expect(screen.queryByRole('heading', { name: 'Walter Brunnhuber' })).toBeNull();
+    expect(screen.getByRole('button', { name: /^new scan$/i })).toBeTruthy();
+    expect(screen.queryByAltText(/^Page 1/)).toBeNull();
+  });
+
+  it('the pages choose-photos adds show as a single scrolling row with a Read documents button', async () => {
+    render(<App />);
+    await addFiles(3);
+    const row = screen.getByRole('list', { name: /scanned pages/i });
+    expect(row.className).toMatch(/strip/);
+    expect(within(row).getAllByRole('listitem')).toHaveLength(3);
+    expect(screen.getByRole('button', { name: /read documents/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /scan more pages/i })).toBeTruthy();
+  });
+
+  it('after sending, a New scan button starts over', async () => {
+    const key = await generateKey();
+    window.history.replaceState(null, '', `/phone.html?s=abcdefghijklmnopqrstuvwx#k=${key}`);
+    class FakeWebSocket {
+      constructor() { setTimeout(() => this.onopen?.(), 0); }
+      send() {}
+      close() { setTimeout(() => this.onclose?.({ code: 1000 }), 0); }
+    }
+    vi.stubGlobal('WebSocket', FakeWebSocket);
+    render(<App />);
+    await readDocuments();
+    fireEvent.click(screen.getByRole('button', { name: /include everyone/i }));
+    fireEvent.click(screen.getByRole('button', { name: /confirm and send to pc/i }));
+    await screen.findByText(/sent\. the photos/i);
+    fireEvent.click(screen.getByRole('button', { name: /^new scan$/i }));
+    expect(screen.queryByText(/sent\. the photos/i)).toBeNull();
+    expect(screen.getByText(/take or choose photos/i)).toBeTruthy();
+    vi.unstubAllGlobals();
   });
 });
 
