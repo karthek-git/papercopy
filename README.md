@@ -8,6 +8,10 @@ them encrypted to a hospital PC** that writes them to a FHIR record.
 > deployment, a data processing agreement, a data protection impact assessment and sign-off from the
 > hospital's data protection officer. Nothing here has been reviewed for medical-device or AI Act status.
 
+> **No login.** The server has no authentication. Anyone who can reach its port can call `/api/extract`
+> (which spends your Azure quota) and read the mock record at `/mock-fhir/_dump`. Run it only on a trusted
+> network for the demo. Add authentication before any real use.
+
 ## Two ways to hand data on
 
 1. **Copy per item** (phone page): every item has a Copy button; paste it into the hospital's separate

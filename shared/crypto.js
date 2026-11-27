@@ -21,10 +21,16 @@ function fromBase64Url(text) {
   return bytes;
 }
 
+function subtle() {
+  const s = globalThis.crypto?.subtle;
+  if (!s) throw new Error('Encryption needs a secure page: open this app over HTTPS (or on localhost).');
+  return s;
+}
+
 function importKey(keyB64u, usage) {
   const raw = fromBase64Url(keyB64u);
   if (raw.length !== 32) throw new Error('Key must be 32 bytes');
-  return globalThis.crypto.subtle.importKey('raw', raw, 'AES-GCM', false, [usage]);
+  return subtle().importKey('raw', raw, 'AES-GCM', false, [usage]);
 }
 
 export async function generateKey() {
@@ -35,7 +41,7 @@ export async function encryptJson(keyB64u, obj) {
   const key = await importKey(keyB64u, 'encrypt');
   const iv = globalThis.crypto.getRandomValues(new Uint8Array(IV_BYTES));
   const data = new TextEncoder().encode(JSON.stringify(obj));
-  const cipher = new Uint8Array(await globalThis.crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, data));
+  const cipher = new Uint8Array(await subtle().encrypt({ name: 'AES-GCM', iv }, key, data));
   const out = new Uint8Array(IV_BYTES + cipher.length);
   out.set(iv);
   out.set(cipher, IV_BYTES);
@@ -47,7 +53,7 @@ export async function decryptJson(keyB64u, payload) {
   const bytes = fromBase64Url(payload);
   if (bytes.length < IV_BYTES + TAG_BYTES) throw new Error('Payload too short');
   const key = await importKey(keyB64u, 'decrypt');
-  const plain = await globalThis.crypto.subtle.decrypt(
+  const plain = await subtle().decrypt(
     { name: 'AES-GCM', iv: bytes.subarray(0, IV_BYTES) },
     key,
     bytes.subarray(IV_BYTES),

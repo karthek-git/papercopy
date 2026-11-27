@@ -92,6 +92,9 @@ export default function App() {
       )}
       {session.status === 'received' && payload && (
         <>
+          {payload.provider === 'demo' && (
+            <p className="warning" role="alert">Demo data: these results are sample data, not read from the doctor's photos.</p>
+          )}
           <ResultView patients={payload.patients} flags={payload.flags ?? []} />
           {extra.length > 0 && (
             <section className="card">

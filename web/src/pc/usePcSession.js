@@ -23,6 +23,11 @@ export function usePcSession() {
     setState({ sessionId: null, phoneUrl: null, status: 'waiting', payload: null, error: null });
 
     (async () => {
+      if (!globalThis.crypto?.subtle) {
+        statusRef.current = 'error';
+        setState((s) => ({ ...s, status: 'error', error: 'This page needs HTTPS (or localhost) to encrypt data. Open it over HTTPS.' }));
+        return;
+      }
       const key = await generateKey();
       const sessionId = (await generateKey()).slice(0, 24);
       let publicUrl = null;

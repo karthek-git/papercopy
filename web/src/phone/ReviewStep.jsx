@@ -1,9 +1,14 @@
 import PatientCard from './PatientCard.jsx';
 
-export default function ReviewStep({ patients, selected, flagsByPatient, onToggle, onShowScan, paired, sending, error, onSend }) {
+export default function ReviewStep({ patients, selected, flagsByPatient, onToggle, onShowScan, demo, paired, sending, error, onSend }) {
   return (
     <section>
       <h2>2. Check and copy</h2>
+      {demo && (
+        <p className="warning" role="alert">
+          Demo mode: these results are sample data, not read from your photos.
+        </p>
+      )}
       {patients.map((p) => (
         <PatientCard
           key={p.id}

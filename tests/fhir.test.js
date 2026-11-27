@@ -98,3 +98,16 @@ test('a real allergy is written, a "keine bekannt" statement is not', () => {
   assert.equal(allergies.length, 1);
   assert.match(allergies[0].code.text, /Kontrastmittel/);
 });
+
+test('toFhirBundle also works on an insecure page where crypto.randomUUID is missing', () => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'crypto');
+  const real = original.get.call(globalThis);
+  Object.defineProperty(globalThis, 'crypto', { value: { getRandomValues: real.getRandomValues.bind(real) }, configurable: true });
+  try {
+    const b = toFhirBundle(brunnhuber(), ['d1'], META);
+    assert.match(b.entry[0].fullUrl, /^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    assert.notEqual(b.entry[0].fullUrl, b.entry[1].fullUrl);
+  } finally {
+    Object.defineProperty(globalThis, 'crypto', original);
+  }
+});

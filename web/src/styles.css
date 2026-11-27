@@ -36,3 +36,4 @@ button.link { border: none; background: none; color: #0b5cad; text-decoration: u
 .url { word-break: break-all; font-size: 0.8rem; }
 .diff { width: 100%; border-collapse: collapse; }
 .diff th, .diff td { text-align: left; padding: 0.35rem 0.5rem; border-bottom: 1px solid #e6eaee; }
+.warning { background: #fde2e1; border-left: 4px solid #a31b14; padding: 0.6rem 0.75rem; border-radius: 6px; font-weight: 600; }

@@ -76,7 +76,7 @@ export default function App() {
     setError(null);
     try {
       const payload = confirmedPayload(patients, selected, flagsByPatient);
-      const ciphertext = await encryptJson(pairing.key, payload);
+      const ciphertext = await encryptJson(pairing.key, { ...payload, provider });
       await sendToPc({ session: pairing.session, ciphertext });
       images.forEach((img) => URL.revokeObjectURL?.(img.previewUrl));
       setImages([]);
@@ -111,13 +111,14 @@ export default function App() {
           flagsByPatient={flagsByPatient}
           onToggle={toggle}
           onShowScan={(item) => setViewer({ page: item.source?.page, bbox: item.source?.bbox })}
+          demo={provider === 'demo'}
           paired={pairing.paired}
           sending={sending}
           error={error}
           onSend={send}
         />
       )}
-      {step === 'sent' && <p role="status">Sent. Nothing is stored on this phone.</p>}
+      {step === 'sent' && <p role="status">Sent. The photos and results were cleared from this page.</p>}
       {viewer && <ScanViewer images={images} page={viewer.page} bbox={viewer.bbox} onClose={() => setViewer(null)} />}
     </main>
   );

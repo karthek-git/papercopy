@@ -41,6 +41,30 @@ async function pairing() {
 const socket = () => FakeWebSocket.instances.at(-1);
 const deliver = (data) => act(async () => { await socket().onmessage({ data }); });
 
+describe('PC App hardening', () => {
+  it('says the page needs HTTPS when crypto.subtle is unavailable, instead of hanging', async () => {
+    vi.stubGlobal('crypto', { getRandomValues: (a) => globalThis.crypto?.getRandomValues?.(a) ?? a });
+    render(<App />);
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toMatch(/HTTPS/);
+  });
+
+  it('shows a demo-data warning when the payload came from the demo provider', async () => {
+    render(<App />);
+    const { key } = await pairing();
+    await deliver(await encryptJson(key, { ...payloadFor(), provider: 'demo' }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/demo.*sample data/i);
+  });
+
+  it('shows no demo warning for a real provider', async () => {
+    render(<App />);
+    const { key } = await pairing();
+    await deliver(await encryptJson(key, { ...payloadFor(), provider: 'azure' }));
+    await screen.findByText('Walter Brunnhuber');
+    expect(screen.queryByText(/sample data/i)).toBeNull();
+  });
+});
+
 describe('PC App', () => {
   it('shows a QR image and a phone url with the key in the fragment, and never sends the key to the server', async () => {
     render(<App />);

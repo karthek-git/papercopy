@@ -61,6 +61,22 @@ describe('phone App without a pairing', () => {
   });
 });
 
+describe('demo mode warning', () => {
+  it('warns on the review screen that the results are sample data when the provider is demo', async () => {
+    render(<App />);
+    await readDocuments();
+    expect(screen.getByRole('alert').textContent).toMatch(/demo mode.*sample data.*not read from your photos/i);
+  });
+
+  it('shows no such warning for a real provider', async () => {
+    const { fetchHealth } = await import('../lib/api.js');
+    fetchHealth.mockResolvedValueOnce({ ok: true, provider: 'azure' });
+    render(<App />);
+    await readDocuments();
+    expect(screen.queryByText(/sample data/i)).toBeNull();
+  });
+});
+
 describe('phone App with a pairing', () => {
   it('encrypts only the ticked items, sends them over the relay, then forgets the key', async () => {
     const key = await generateKey();
@@ -78,7 +94,7 @@ describe('phone App with a pairing', () => {
     render(<App />);
     await readDocuments();
     fireEvent.click(screen.getByRole('button', { name: /confirm and send to pc/i }));
-    expect(await screen.findByText('Sent. Nothing is stored on this phone.')).toBeTruthy();
+    expect(await screen.findByText('Sent. The photos and results were cleared from this page.')).toBeTruthy();
 
     expect(sent.urls[0]).toMatch(/\/relay\?session=abcdefghijklmnopqrstuvwx&role=phone$/);
     expect(sent).toHaveLength(1);
@@ -88,6 +104,7 @@ describe('phone App with a pairing', () => {
     const sedlmair = payload.patients[1];
     expect(sedlmair.diagnoses.some((d) => /CKD/.test(d.text))).toBe(false);
     expect(payload.confirmedIds.p2).toContain('m1');
+    expect(payload.provider).toBe('demo');
     expect(window.location.hash).toBe('');
     expect(window.location.search).toBe('');
     expect(bridgeMessages).toContainEqual({ type: 'clear' });

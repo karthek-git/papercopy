@@ -41,3 +41,18 @@ test('flipping one byte of the payload rejects', async () => {
 test('a payload that is too short rejects', async () => {
   await assert.rejects(decryptJson(await generateKey(), 'AAAA'));
 });
+
+const withoutSubtle = async (fn) => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'crypto');
+  Object.defineProperty(globalThis, 'crypto', { value: { getRandomValues: original.get.call(globalThis).getRandomValues.bind(original.get.call(globalThis)) }, configurable: true });
+  try { await fn(); } finally { Object.defineProperty(globalThis, 'crypto', original); }
+};
+
+test('on an insecure page (no crypto.subtle) encryption and decryption reject with a message that says HTTPS', async () => {
+  const key = await generateKey();
+  const payload = await encryptJson(key, { a: 1 });
+  await withoutSubtle(async () => {
+    await assert.rejects(encryptJson(key, { a: 1 }), /HTTPS/);
+    await assert.rejects(decryptJson(key, payload), /HTTPS/);
+  });
+});
