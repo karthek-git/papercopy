@@ -390,8 +390,9 @@ dialog.viewer {
 .livescan { display: grid; gap: 12px; }
 .livescan__stage {
   position: relative;
-  aspect-ratio: 3 / 4;
-  max-height: 58vh;
+  /* As tall as the screen allows, between the top row and the floating strip and buttons. */
+  height: calc(100dvh - 300px - env(safe-area-inset-top));
+  min-height: 260px;
   width: 100%;
   background: #000;
   border-radius: var(--md-shape-xl);
@@ -613,7 +614,8 @@ dialog.dialog .btn--block + .field { margin-top: 16px; }
 }
 .fab-bar--scan .strip:empty { display: none; }
 .fab-bar--scan .fab-bar__buttons { display: flex; justify-content: center; align-items: center; gap: 16px; }
-.livescan { padding-bottom: 190px; }
+.livescan { padding-top: calc(env(safe-area-inset-top) + 8px); }
+.livescan__tip { padding: 0 8px; }
 
 /* ---------- Language switch: one small text (top app bar) ---------- */
 .lang-switch {

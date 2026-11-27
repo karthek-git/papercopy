@@ -68,6 +68,16 @@ describe('language', () => {
     expect(shown()).toBe('DE');
   });
 
+  it('the app title is hidden while the live camera is open, to give the camera the room', async () => {
+    systemLanguages(['en-US']);
+    Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia: vi.fn().mockRejectedValue(Object.assign(new Error('x'), { name: 'NotFoundError' })) } });
+    render(<App />);
+    expect(screen.getByRole('heading', { name: 'Paper-to-PC', level: 1 })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /^new scan$/i }));
+    expect(screen.queryByRole('heading', { name: 'Paper-to-PC', level: 1 })).toBeNull();
+    delete navigator.mediaDevices;
+  });
+
   it('the PC tab is in German too', () => {
     systemLanguages(['de-DE']);
     render(<App />);

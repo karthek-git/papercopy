@@ -193,10 +193,10 @@ function PhoneApp() {
 
   return (
     <main className="app">
-      <header className="top-app-bar">
+      {!(tab === 'scan' && step === 'scan') && <header className="top-app-bar">
         <h1>Paper-to-PC</h1>
         <LanguageSelect />
-      </header>
+      </header>}
       {tab === 'pair' && <PairTab paired={pairing.paired} onPair={handlePair} onDisconnect={pairing.forget} />}
       {tab === 'scan' && (
         <>

@@ -65,6 +65,7 @@ export const de = {
   'live.cancel': 'Scannen abbrechen',
   'live.count.one': '{count} Seite, {sent} zum Lesen gesendet',
   'live.count.other': '{count} Seiten, {sent} zum Lesen gesendet',
+  'live.tips': 'Scan-Tipps',
   'live.hint': 'Halten Sie jede Seite ruhig und blättern Sie dann zur nächsten. Fotos werden beim Scannen zum Lesen gesendet.',
   'live.checking': 'Kamera wird geprüft…',
   'live.capture': 'Aufnehmen',

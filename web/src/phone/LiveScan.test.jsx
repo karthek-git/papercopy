@@ -44,6 +44,7 @@ describe('LiveScan', () => {
   it('captures a steady page automatically, once, and says photos are sent as you scan', async () => {
     const { onPage } = setup();
     await advance(100);
+    fireEvent.click(screen.getByRole('button', { name: /scanning tips/i }));
     expect(screen.getByText(/photos are sent for reading as you scan/i)).toBeTruthy();
     await advance(2000);
     expect(onPage).toHaveBeenCalledTimes(1);
@@ -131,6 +132,19 @@ describe('LiveScan', () => {
     await advance(50);
     fireEvent.click(screen.getByRole('button', { name: /cancel scanning/i }));
     expect(onCancel).toHaveBeenCalled();
+  });
+
+  it('keeps the tip hidden behind an info button so the camera view stays big, and toggles it', async () => {
+    setup();
+    await advance(100);
+    const info = screen.getByRole('button', { name: /scanning tips/i });
+    expect(info.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByText(/hold each page still/i)).toBeNull();
+    fireEvent.click(info);
+    expect(info.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByText(/hold each page still/i)).toBeTruthy();
+    fireEvent.click(info);
+    expect(screen.queryByText(/hold each page still/i)).toBeNull();
   });
 
   it('stops the camera when it unmounts', async () => {

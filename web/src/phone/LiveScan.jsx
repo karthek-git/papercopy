@@ -48,6 +48,7 @@ export default function LiveScan({
   const [error, setError] = useState(null);
   const [flash, setFlash] = useState(false);
   const [idle, setIdle] = useState(false);
+  const [tipOpen, setTipOpen] = useState(false);
   const live = useRef({ camera: null, detector: new ScanDetector(detectorOptions), lastFrame: null, busy: false });
   const handlers = useRef({ onPage });
   handlers.current = { onPage };
@@ -142,11 +143,12 @@ export default function LiveScan({
     <section className="livescan">
       <div className="livescan__top">
         <button type="button" className="icon-btn" onClick={onCancel} aria-label={t('live.cancel')}><Icon name="close" /></button>
+        <button type="button" className="icon-btn" onClick={() => setTipOpen((open) => !open)} aria-label={t('live.tips')} aria-expanded={tipOpen}><Icon name="info" /></button>
         <p role="status" className="chip livescan__count">
           {t('live.count', { count: pages.length, sent: sentCount })}
         </p>
       </div>
-      <p className="supporting">{t('live.hint')}</p>
+      {tipOpen && <p className="supporting livescan__tip">{t('live.hint')}</p>}
       <div className="livescan__stage" ref={stage}>
         {status === 'starting' && <p>{t('live.checking')}</p>}
         {flash && <div className="livescan__flash" aria-hidden="true" />}
