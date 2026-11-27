@@ -448,3 +448,29 @@ dialog.viewer {
 .pairscan video { width: 100%; height: 100%; object-fit: cover; display: block; }
 dialog.dialog:has(.field) { width: min(calc(100% - 32px), 360px); }
 dialog.dialog .btn--block + .field { margin-top: 16px; }
+
+/* ---------- Mixed patients: marking suspicious pages ---------- */
+.banner--stack { align-items: flex-start; }
+.banner__status { margin-top: 6px; font: var(--md-label-large); }
+.banner__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+.pagestrip { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 8px; margin: 0 -2px; scroll-snap-type: x proximity; }
+.pagestrip__item { position: relative; flex: none; scroll-snap-align: start; }
+.pagestrip__item button { display: block; padding: 0; border: 0; background: none; cursor: pointer; border-radius: var(--md-shape-sm); }
+.pagestrip__item img { width: 64px; height: 86px; object-fit: cover; border-radius: var(--md-shape-sm); border: 3px solid transparent; outline: 1px solid var(--md-sys-color-outline-variant); background: var(--md-sys-color-surface-container); }
+.pagestrip__num { position: absolute; left: 4px; bottom: 4px; min-width: 20px; height: 20px; padding: 0 5px; display: grid; place-items: center; border-radius: var(--md-shape-full); background: var(--md-sys-color-inverse-surface); color: var(--md-sys-color-inverse-on-surface); font: var(--md-label-medium); }
+.pagestrip__item--other img { border-color: var(--md-sys-color-error); outline-color: var(--md-sys-color-error); }
+.pagestrip__item--other .pagestrip__num { background: var(--md-sys-color-error); color: var(--md-sys-color-on-error); }
+.pagestrip__item--empty img { border-color: var(--app-warning); outline-color: var(--app-warning); }
+.pagestrip__item--excluded img { opacity: 0.35; }
+
+.thumb { display: grid; justify-items: center; gap: 2px; }
+.thumb img { transition: opacity var(--md-dur-short) var(--md-ease); }
+.thumb--other img { border: 3px solid var(--md-sys-color-error); }
+.thumb--empty img { border: 3px solid var(--app-warning); }
+.thumb--excluded img { opacity: 0.35; }
+.thumb__tag { position: absolute; left: 6px; right: 6px; top: 6px; padding: 2px 6px; border-radius: var(--md-shape-xs); background: var(--md-sys-color-error); color: var(--md-sys-color-on-error); font: var(--md-label-medium); text-align: center; }
+.thumb__tag--amber { background: var(--app-warning-container); color: var(--app-on-warning-container); }
+.thumb__tag--muted { background: var(--md-sys-color-inverse-surface); color: var(--md-sys-color-inverse-on-surface); }
+.thumb__frame { position: relative; width: 100%; }
+.thumb { align-content: start; }

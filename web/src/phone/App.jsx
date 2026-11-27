@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { encryptJson } from '@shared/crypto.js';
 import { safetyFlags } from '@shared/flags.js';
 import { confirmedPayload, initialSelection } from '@shared/review.js';
+import { analyzePages, filterExcludedPages } from '@shared/pages.js';
 import { clearKeyboard, isNativeScanner, scanWithNativeScanner } from '@shared/bridge.js';
 import { extract, fetchHealth } from '../lib/api.js';
 import { resizeImage } from '../lib/resizeImage.js';
@@ -13,6 +14,7 @@ import LiveScan from './LiveScan.jsx';
 import ReviewStep from './ReviewStep.jsx';
 import ScanViewer from './ScanViewer.jsx';
 import PairDialog from './PairDialog.jsx';
+import { pageStatus } from './PageStrip.jsx';
 import Icon from '../ui/Icon.jsx';
 import '../styles.css';
 
@@ -25,7 +27,9 @@ export default function App() {
   const [provider, setProvider] = useState(null);
   const [step, setStep] = useState('capture'); // capture | scan | reading | review | sent
   const [images, setImages] = useState([]);
-  const [patients, setPatients] = useState([]);
+  const [allPatients, setAllPatients] = useState([]);
+  const [excluded, setExcluded] = useState(() => new Set());
+  const [scope, setScope] = useState(null); // null (not chosen yet) | 'only' | 'all'
   const [selected, setSelected] = useState({});
   const [viewer, setViewer] = useState(null);
   const [sending, setSending] = useState(false);
@@ -38,10 +42,29 @@ export default function App() {
 
   useEffect(() => queue.onChange(setQueueState), [queue]);
 
+  const keptPatients = useMemo(() => filterExcludedPages(allPatients, excluded), [allPatients, excluded]);
+  const analysis = useMemo(() => analyzePages(keptPatients, queueState.added), [keptPatients, queueState.added]);
+  const patients = useMemo(
+    () => (scope === 'only' ? keptPatients.filter((p) => p.id === analysis.mainPatientId) : keptPatients),
+    [keptPatients, scope, analysis.mainPatientId],
+  );
+  const needsChoice = keptPatients.length > 1 && scope === null;
   const flagsByPatient = useMemo(
     () => Object.fromEntries(patients.map((p) => [p.id, safetyFlags(p)])),
     [patients],
   );
+  const statuses = useMemo(
+    () => Object.fromEntries(images.map((_, i) => [i + 1, allPatients.length ? pageStatus(i + 1, analysis, excluded) : 'ok'])),
+    [images, allPatients.length, analysis, excluded],
+  );
+
+  function toggleExclude(page) {
+    setExcluded((current) => {
+      const next = new Set(current);
+      if (next.has(page)) next.delete(page); else next.add(page);
+      return next;
+    });
+  }
 
   async function addFiles(files) {
     setError(null);
@@ -77,7 +100,8 @@ export default function App() {
     try {
       queue.retryFailed();
       const result = await queue.result();
-      setPatients(result.patients);
+      setAllPatients(result.patients);
+      setScope(null);
       setSelected(Object.fromEntries(result.patients.map((p) => [p.id, initialSelection(p)])));
       setStep('review');
     } catch (e) {
@@ -116,7 +140,9 @@ export default function App() {
       images.forEach((img) => URL.revokeObjectURL?.(img.previewUrl));
       setImages([]);
       setQueue(makeQueue());
-      setPatients([]);
+      setAllPatients([]);
+      setExcluded(new Set());
+      setScope(null);
       setSelected({});
       setViewer(null);
       pairing.forget();
@@ -154,6 +180,8 @@ export default function App() {
           sentCount={queueState.sent}
           onAdd={addFiles}
           onRemove={removeImage}
+          onToggleExclude={toggleExclude}
+          statuses={statuses}
           onRead={readDocuments}
           onScan={() => { setError(null); setStep('scan'); }}
           onNativeScan={isNativeScanner() ? nativeScan : undefined}
@@ -173,6 +201,15 @@ export default function App() {
       {step === 'review' && (
         <ReviewStep
           patients={patients}
+          keptPatients={keptPatients}
+          analysis={analysis}
+          images={images}
+          excluded={excluded}
+          scope={scope}
+          needsChoice={needsChoice}
+          onScope={setScope}
+          onScanMore={() => setStep('capture')}
+          onOpenPage={(page) => setViewer({ page, bbox: null })}
           selected={selected}
           flagsByPatient={flagsByPatient}
           onToggle={toggle}

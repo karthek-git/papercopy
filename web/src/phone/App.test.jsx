@@ -21,7 +21,7 @@ async function readDocuments() {
   const input = document.querySelector('input[type="file"]');
   fireEvent.change(input, { target: { files: [new File(['x'], 'a.jpg', { type: 'image/jpeg' })] } });
   fireEvent.click(await screen.findByRole('button', { name: /read documents/i }));
-  await screen.findByText('Walter Brunnhuber');
+  await screen.findByRole('heading', { name: 'Walter Brunnhuber' });
 }
 
 beforeEach(() => {
@@ -46,12 +46,12 @@ describe('background extraction in batches', () => {
     expect(extract.mock.calls[0][0]).toHaveLength(3);
     expect(extract.mock.calls[0][1]).toEqual({ pageOffset: 0 });
     fireEvent.click(screen.getByRole('button', { name: /read documents/i }));
-    await screen.findByText('Walter Brunnhuber');
+    await screen.findByRole('heading', { name: 'Walter Brunnhuber' });
     expect(extract).toHaveBeenCalledTimes(2);
     expect(extract.mock.calls[1][0]).toHaveLength(1);
     expect(extract.mock.calls[1][1]).toEqual({ pageOffset: 3 });
     expect(screen.getAllByRole('region', { name: /Walter Brunnhuber/ })).toHaveLength(1);
-    expect(screen.getByText('Anton Sedlmair')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Anton Sedlmair' })).toBeTruthy();
   });
 
   it('shows a failed batch with its message and recovers when reading is retried', async () => {
@@ -62,7 +62,7 @@ describe('background extraction in batches', () => {
     fireEvent.click(screen.getByRole('button', { name: /read documents/i }));
     expect(await screen.findByText(/rate limit/i)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /retry reading/i }));
-    expect(await screen.findByText('Walter Brunnhuber')).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Walter Brunnhuber' })).toBeTruthy();
     expect(extract).toHaveBeenCalledTimes(2);
   });
 
@@ -72,6 +72,128 @@ describe('background extraction in batches', () => {
     expect(await screen.findByText(/no camera available|needs https/i)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /use the file picker/i }));
     expect(screen.getByRole('button', { name: /scan with camera/i })).toBeTruthy();
+  });
+});
+
+/** Brunnhuber on pages 1 and 2, Sedlmair only on page 3. */
+function mixedPatients() {
+  const [b, s] = patients();
+  const repage = (p, pageFor) => {
+    let i = 0;
+    for (const key of ['diagnoses', 'medications', 'allergies', 'followups', 'freetext']) {
+      p[key].forEach((item) => { item.source.page = pageFor(i += 1); });
+    }
+    p.documents = [{ type: 'letter', date: null, page: pageFor(1) }];
+  };
+  repage(b, (i) => (i % 2) + 1);
+  repage(s, () => 3);
+  return [b, s];
+}
+
+async function readThreePages() {
+  extract.mockReset();
+  extract.mockResolvedValue({ patients: mixedPatients(), provider: 'azure' });
+  render(<App />);
+  await addFiles(3);
+  fireEvent.click(screen.getByRole('button', { name: /read documents/i }));
+  await screen.findByRole('heading', { name: 'Walter Brunnhuber' });
+}
+
+describe('scan that mixes patients', () => {
+  it('warns, names both patients and marks the page of the other patient red', async () => {
+    await readThreePages();
+    const banner = screen.getByRole('region', { name: /more than one patient/i });
+    expect(within(banner).getAllByText(/walter brunnhuber/i).length).toBeGreaterThan(0);
+    expect(within(banner).getByText(/anton sedlmair/i)).toBeTruthy();
+    expect(screen.getByAltText(/^Page 3, may belong to another patient$/i)).toBeTruthy();
+    expect(screen.getByAltText(/^Page 1$/i)).toBeTruthy();
+    expect(within(banner).getByRole('button', { name: /^only walter brunnhuber$/i })).toBeTruthy();
+    expect(within(banner).getByRole('button', { name: /^include everyone$/i })).toBeTruthy();
+    expect(within(banner).getByRole('button', { name: /scan other pages/i })).toBeTruthy();
+  });
+
+  it('does not let the doctor send until a choice is made', async () => {
+    window.history.replaceState(null, '', `/phone.html?s=abcdefghijklmnopqrstuvwx#k=${'A'.repeat(43)}`);
+    await readThreePages();
+    const send = screen.getByRole('button', { name: /confirm and send to pc/i });
+    expect(send.disabled).toBe(true);
+    expect(screen.getByText(/choose which patients to include first/i)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /include everyone/i }));
+    expect(screen.getByRole('button', { name: /confirm and send to pc/i }).disabled).toBe(false);
+  });
+
+  it('"Only <main patient>" hides the other patient and can be undone with Include everyone', async () => {
+    await readThreePages();
+    fireEvent.click(screen.getByRole('button', { name: /^only walter brunnhuber$/i }));
+    expect(screen.queryByRole('region', { name: 'Anton Sedlmair' })).toBeNull();
+    expect(screen.getByRole('region', { name: 'Walter Brunnhuber' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /^include everyone$/i }));
+    expect(screen.getByRole('region', { name: 'Anton Sedlmair' })).toBeTruthy();
+  });
+
+  it('sends only the main patient after choosing "Only <main patient>"', async () => {
+    const key = await generateKey();
+    window.history.replaceState(null, '', `/phone.html?s=abcdefghijklmnopqrstuvwx#k=${key}`);
+    const sent = [];
+    class FakeWebSocket {
+      constructor() { setTimeout(() => this.onopen?.(), 0); }
+      send(data) { sent.push(data); }
+      close() { setTimeout(() => this.onclose?.({ code: 1000 }), 0); }
+    }
+    vi.stubGlobal('WebSocket', FakeWebSocket);
+    await readThreePages();
+    fireEvent.click(screen.getByRole('button', { name: /^only walter brunnhuber$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /confirm and send to pc/i }));
+    await screen.findByText(/sent\. the photos/i);
+    const payload = await decryptJson(key, sent[0]);
+    expect(payload.patients.map((p) => p.name)).toEqual(['Walter Brunnhuber']);
+    vi.unstubAllGlobals();
+  });
+
+  it('Scan other pages returns to the thumbnails, where the red page can be excluded; reading again drops that patient and the warning', async () => {
+    await readThreePages();
+    fireEvent.click(screen.getByRole('button', { name: /scan other pages/i }));
+    expect(screen.getByAltText(/^Page 3, may belong to another patient$/i)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /exclude page 3/i }));
+    expect(screen.getByRole('button', { name: /include page 3 again/i })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /read documents/i }));
+    await screen.findByRole('heading', { name: 'Walter Brunnhuber' });
+    expect(screen.queryByRole('heading', { name: 'Anton Sedlmair' })).toBeNull();
+    expect(screen.queryByRole('region', { name: /more than one patient/i })).toBeNull();
+  });
+
+  it('only counts pages that exist, and still asks when the other patient cannot be tied to a scanned page', async () => {
+    extract.mockReset();
+    extract.mockResolvedValue({ patients: mixedPatients(), provider: 'azure' }); // Sedlmair is on page 3, but only 1 photo exists
+    render(<App />);
+    await addFiles(1);
+    fireEvent.click(screen.getByRole('button', { name: /read documents/i }));
+    await screen.findByRole('heading', { name: 'Walter Brunnhuber' });
+    const banner = screen.getByRole('region', { name: /more than one patient/i });
+    expect(within(banner).getByText(/more than one patient was found/i)).toBeTruthy();
+    expect(within(banner).queryByText(/marked red below/i)).toBeNull();
+    expect(within(banner).getByRole('button', { name: /^include everyone$/i })).toBeTruthy();
+  });
+
+  it('shows no warning for a single patient', async () => {
+    extract.mockReset();
+    extract.mockResolvedValue({ patients: [mixedPatients()[0]], provider: 'azure' });
+    render(<App />);
+    await addFiles(2);
+    fireEvent.click(screen.getByRole('button', { name: /read documents/i }));
+    await screen.findByRole('heading', { name: 'Walter Brunnhuber' });
+    expect(screen.queryByRole('region', { name: /more than one patient/i })).toBeNull();
+    expect(screen.queryByAltText(/may belong to another patient/i)).toBeNull();
+  });
+
+  it('marks a page that produced nothing in amber', async () => {
+    extract.mockReset();
+    extract.mockResolvedValue({ patients: [mixedPatients()[0]], provider: 'azure' });
+    render(<App />);
+    await addFiles(4);
+    fireEvent.click(screen.getByRole('button', { name: /read documents/i }));
+    await screen.findByRole('heading', { name: 'Walter Brunnhuber' });
+    expect(screen.getByAltText(/^Page 4, nothing could be read$/i)).toBeTruthy();
   });
 });
 
@@ -87,7 +209,7 @@ describe('native iPhone scanner', () => {
     globalThis.webkit = { messageHandlers: { documentScanner: { postMessage: async () => [{ mediaType: 'image/jpeg', data: 'QUJD' }, { mediaType: 'image/jpeg', data: 'REVG' }] } } };
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /scan with iphone scanner/i }));
-    expect(await screen.findByText('Walter Brunnhuber')).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Walter Brunnhuber' })).toBeTruthy();
     expect(extract).toHaveBeenCalledTimes(1);
     expect(extract.mock.calls[0][0].map((i) => i.data)).toEqual(['QUJD', 'REVG']);
     expect(extract.mock.calls[0][1]).toEqual({ pageOffset: 0 });
@@ -99,7 +221,7 @@ describe('native iPhone scanner', () => {
     fireEvent.click(screen.getByRole('button', { name: /scan with iphone scanner/i }));
     await waitFor(() => expect(screen.getByRole('button', { name: /scan with iphone scanner/i })).toBeTruthy());
     expect(extract).not.toHaveBeenCalled();
-    expect(screen.queryByText('Walter Brunnhuber')).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Walter Brunnhuber' })).toBeNull();
   });
 
   it('shows the scanner error on the capture screen', async () => {
@@ -115,7 +237,7 @@ describe('phone App without a pairing', () => {
     render(<App />);
     expect(await screen.findByText(/reading documents with: demo/i)).toBeTruthy();
     await readDocuments();
-    expect(screen.getByText('Anton Sedlmair')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Anton Sedlmair' })).toBeTruthy();
     expect(screen.getByRole('button', { name: /pair with a pc/i })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /confirm and send/i })).toBeNull();
     fireEvent.click(screen.getAllByRole('button', { name: /^copy$/i })[0]);
@@ -224,6 +346,7 @@ describe('phone App with a pairing', () => {
 
     render(<App />);
     await readDocuments();
+    fireEvent.click(screen.getByRole('button', { name: /include everyone/i }));
     fireEvent.click(screen.getByRole('button', { name: /confirm and send to pc/i }));
     expect(await screen.findByText('Sent. The photos and results were cleared from this page.')).toBeTruthy();
 

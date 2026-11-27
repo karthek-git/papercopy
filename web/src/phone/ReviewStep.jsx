@@ -1,7 +1,50 @@
 import PatientCard from './PatientCard.jsx';
+import PageStrip from './PageStrip.jsx';
 import Icon from '../ui/Icon.jsx';
 
-export default function ReviewStep({ patients, selected, flagsByPatient, onToggle, onShowScan, demo, paired, sending, error, onSend, onPair }) {
+function MixedBanner({ keptPatients, analysis, imageCount, scope, onScope, onScanMore }) {
+  const nameOf = (id) => keptPatients.find((p) => p.id === id)?.name ?? 'another patient';
+  const mainId = analysis.mainPatientId ?? keptPatients[0]?.id;
+  const main = nameOf(mainId);
+  const mainPages = (analysis.patientPages[mainId] ?? []).filter((n) => n <= imageCount).length;
+  const otherPages = analysis.otherPages.filter((n) => n <= imageCount);
+  const otherNames = [...new Set(otherPages.map((page) => nameOf(analysis.pageOwner[page])))];
+  const everyone = keptPatients.map((p) => p.name).join(', ');
+  const pagesWord = (n) => `${n} ${n === 1 ? 'page' : 'pages'}`;
+  return (
+    <section className="banner banner--error banner--stack" aria-label="More than one patient">
+      <Icon name="warning" />
+      <div>
+        <h3>Pages from more than one patient</h3>
+        {otherPages.length > 0 ? (
+          <p>
+            Most pages ({pagesWord(mainPages)}) are about <strong>{main}</strong>.{' '}
+            {pagesWord(otherPages.length)} ({otherPages.join(', ')}) look like <strong>{otherNames.join(', ')}</strong>. They are marked red below.
+          </p>
+        ) : (
+          <p>More than one patient was found in these pages: {everyone}. Please check that all of them belong in this record.</p>
+        )}
+        {scope === 'only' && <p className="banner__status">Showing only {main}.</p>}
+        {scope === 'all' && <p className="banner__status">Including everyone.</p>}
+        <div className="banner__actions">
+          {scope !== 'only' && (
+            <button type="button" className="btn btn--filled btn--small" onClick={() => onScope('only')}>Only {main}</button>
+          )}
+          {scope !== 'all' && (
+            <button type="button" className="btn btn--tonal btn--small" onClick={() => onScope('all')}>Include everyone</button>
+          )}
+          <button type="button" className="btn btn--text btn--small" onClick={onScanMore}>Scan other pages</button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export default function ReviewStep({
+  patients, keptPatients, analysis, images, excluded, scope, needsChoice,
+  selected, flagsByPatient, onToggle, onShowScan, onOpenPage, onScope, onScanMore,
+  demo, paired, sending, error, onSend, onPair,
+}) {
   return (
     <>
       <h2>Check and copy</h2>
@@ -10,6 +53,10 @@ export default function ReviewStep({ patients, selected, flagsByPatient, onToggl
           <Icon name="warning" />
           <p>Demo mode: these results are sample data, not read from your photos.</p>
         </div>
+      )}
+      <PageStrip images={images} analysis={analysis} excluded={excluded} onOpen={onOpenPage} />
+      {keptPatients.length > 1 && (
+        <MixedBanner keptPatients={keptPatients} analysis={analysis} imageCount={images.length} scope={scope} onScope={onScope} onScanMore={onScanMore} />
       )}
       {patients.map((p) => (
         <PatientCard
@@ -29,8 +76,9 @@ export default function ReviewStep({ patients, selected, flagsByPatient, onToggl
       )}
       <div className="bottom-bar">
         <div className="bottom-bar__inner">
+          {paired && needsChoice && <p className="muted">Choose which patients to include first.</p>}
           {paired ? (
-            <button type="button" className="btn btn--filled btn--icon-lead" disabled={sending} onClick={onSend}>
+            <button type="button" className="btn btn--filled btn--icon-lead" disabled={sending || needsChoice} onClick={onSend}>
               <Icon name="send" size={18} />
               {sending ? 'Sending…' : 'Confirm and send to PC'}
             </button>

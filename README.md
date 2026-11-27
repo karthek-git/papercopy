@@ -23,6 +23,19 @@ pair. Only a link from the same server is accepted, and the key is kept in memor
 To install it like an app on the iPhone: open the page in Safari, Share > Add to Home Screen. It then
 opens full screen, straight into scanning.
 
+## When a scan mixes patients
+
+Most scans are about one patient. If the model finds more than one, the review screen shows a red
+warning ("Pages from more than one patient"). The patient with the most pages is treated as the likely
+target, and pages that look like another patient are outlined **red** in the page strip (pages that
+produced nothing are **amber**). Sending stays blocked until the doctor chooses **Only <patient>**,
+**Include everyone**, or **Scan other pages** (which returns to the thumbnails, where a red page can be
+excluded and new pages added). An excluded page's data is dropped from the results; the photo was
+already read and cannot be unread, so excluding is about the record, not about privacy.
+
+This depends on the model reporting the right page for each item, so treat the red marking as a prompt to
+look, not a verdict.
+
 ## Two ways to hand data on
 
 1. **Copy per item** (phone page): every item has a Copy button; paste it into the hospital's separate

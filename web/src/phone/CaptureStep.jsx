@@ -1,6 +1,7 @@
 import Icon from '../ui/Icon.jsx';
+import { pageAlt } from './PageStrip.jsx';
 
-export default function CaptureStep({ images, sentCount = 0, onAdd, onRemove, onRead, onScan, onNativeScan, error }) {
+export default function CaptureStep({ images, sentCount = 0, statuses = {}, onAdd, onRemove, onToggleExclude, onRead, onScan, onNativeScan, error }) {
   return (
     <>
       <section className={`card${images.length === 0 ? ' empty-state' : ''}`}>
@@ -38,15 +39,30 @@ export default function CaptureStep({ images, sentCount = 0, onAdd, onRemove, on
 
       {images.length > 0 && (
         <ul className="thumbs">
-          {images.map((img, i) => (
-            <li key={img.previewUrl + i}>
-              <img src={img.previewUrl} alt={`Page ${i + 1}`} />
-              <span className="thumbs__num" aria-hidden="true">{i + 1}</span>
-              {i < sentCount
-                ? <span className="thumbs__badge thumbs__badge--sent" role="img" aria-label="sent for reading"><Icon name="check" size={16} /></span>
-                : <button type="button" className="thumbs__badge" onClick={() => onRemove(i)} aria-label={`Remove page ${i + 1}`}><Icon name="close" size={16} /></button>}
-            </li>
-          ))}
+          {images.map((img, i) => {
+            const page = i + 1;
+            const status = statuses[page] ?? 'ok';
+            return (
+              <li key={img.previewUrl + i} className={`thumb thumb--${status}`}>
+                <div className="thumb__frame">
+                  <img src={img.previewUrl} alt={pageAlt(page, status)} />
+                  <span className="thumbs__num" aria-hidden="true">{page}</span>
+                  {i < sentCount
+                    ? <span className="thumbs__badge thumbs__badge--sent" role="img" aria-label="sent for reading"><Icon name="check" size={16} /></span>
+                    : <button type="button" className="thumbs__badge" onClick={() => onRemove(i)} aria-label={`Remove page ${page}`}><Icon name="close" size={16} /></button>}
+                  {status === 'other' && <span className="thumb__tag">Other patient?</span>}
+                  {status === 'empty' && <span className="thumb__tag thumb__tag--amber">Nothing read</span>}
+                  {status === 'excluded' && <span className="thumb__tag thumb__tag--muted">Excluded</span>}
+                </div>
+                {(status === 'other' || status === 'empty') && (
+                  <button type="button" className="btn btn--text btn--small" onClick={() => onToggleExclude(page)} aria-label={`Exclude page ${page}`}>Exclude</button>
+                )}
+                {status === 'excluded' && (
+                  <button type="button" className="btn btn--text btn--small" onClick={() => onToggleExclude(page)} aria-label={`Include page ${page} again`}>Include</button>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
 
