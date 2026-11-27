@@ -5,17 +5,23 @@ import { confirmedPayload, initialSelection } from '@shared/review.js';
 import { clearKeyboard } from '@shared/bridge.js';
 import { extract, fetchHealth } from '../lib/api.js';
 import { resizeImage } from '../lib/resizeImage.js';
+import { ExtractionQueue } from '../lib/extractionQueue.js';
 import { sendToPc } from '../lib/relayClient.js';
 import { usePairing } from './usePairing.js';
 import CaptureStep from './CaptureStep.jsx';
+import LiveScan from './LiveScan.jsx';
 import ReviewStep from './ReviewStep.jsx';
 import ScanViewer from './ScanViewer.jsx';
 import '../styles.css';
 
+const makeQueue = () => new ExtractionQueue({ extract: (images, options) => extract(images, options), batchSize: 3, concurrency: 2 });
+
 export default function App() {
   const pairing = usePairing();
+  const [queue, setQueue] = useState(makeQueue);
+  const [queueState, setQueueState] = useState({ added: 0, sent: 0, batches: [] });
   const [provider, setProvider] = useState(null);
-  const [step, setStep] = useState('capture'); // capture | reading | review | sent
+  const [step, setStep] = useState('capture'); // capture | scan | reading | review | sent
   const [images, setImages] = useState([]);
   const [patients, setPatients] = useState([]);
   const [selected, setSelected] = useState({});
@@ -27,6 +33,8 @@ export default function App() {
     fetchHealth().then((h) => setProvider(h.provider)).catch(() => setProvider('unavailable'));
   }, []);
 
+  useEffect(() => queue.onChange(setQueueState), [queue]);
+
   const flagsByPatient = useMemo(
     () => Object.fromEntries(patients.map((p) => [p.id, safetyFlags(p)])),
     [patients],
@@ -36,13 +44,19 @@ export default function App() {
     setError(null);
     try {
       const resized = await Promise.all(files.map((f) => resizeImage(f)));
-      setImages((current) => [...current, ...resized]);
+      resized.forEach(addPage);
     } catch (e) {
       setError(e.message);
     }
   }
 
+  function addPage(page) {
+    setImages((current) => [...current, page]);
+    queue.add(page);
+  }
+
   function removeImage(index) {
+    if (!queue.removeUnsent(index)) return; // pages already sent for reading cannot be taken back
     setImages((current) => {
       URL.revokeObjectURL?.(current[index]?.previewUrl);
       return current.filter((_, i) => i !== index);
@@ -51,9 +65,15 @@ export default function App() {
 
   async function readDocuments() {
     setError(null);
+    if (images.length === 0) {
+      setError('Scan or choose at least one page first');
+      setStep('capture');
+      return;
+    }
     setStep('reading');
     try {
-      const result = await extract(images.map(({ mediaType, data }) => ({ mediaType, data })));
+      queue.retryFailed();
+      const result = await queue.result();
       setPatients(result.patients);
       setSelected(Object.fromEntries(result.patients.map((p) => [p.id, initialSelection(p)])));
       setStep('review');
@@ -80,6 +100,7 @@ export default function App() {
       await sendToPc({ session: pairing.session, ciphertext });
       images.forEach((img) => URL.revokeObjectURL?.(img.previewUrl));
       setImages([]);
+      setQueue(makeQueue());
       setPatients([]);
       setSelected({});
       setViewer(null);
@@ -99,10 +120,32 @@ export default function App() {
         <h1>Paper-to-PC</h1>
         {provider && <p className="muted">Reading documents with: {provider}</p>}
       </header>
-      {(step === 'capture' || step === 'reading') && (
-        step === 'reading'
-          ? <p role="status" className="spinner">Reading documents…</p>
-          : <CaptureStep images={images} onAdd={addFiles} onRemove={removeImage} onRead={readDocuments} error={error} />
+      {step === 'reading' && (
+        <p role="status" className="spinner">
+          Reading documents…
+          {queueState.batches.length > 0 && ` batch ${queueState.batches.filter((b) => b.status === 'done').length} of ${queueState.batches.length} done`}
+        </p>
+      )}
+      {step === 'capture' && (
+        <CaptureStep
+          images={images}
+          sentCount={queueState.sent}
+          onAdd={addFiles}
+          onRemove={removeImage}
+          onRead={readDocuments}
+          onScan={() => { setError(null); setStep('scan'); }}
+          error={error}
+        />
+      )}
+      {step === 'scan' && (
+        <LiveScan
+          pages={images}
+          sentCount={queueState.sent}
+          onPage={addPage}
+          onRemove={removeImage}
+          onDone={readDocuments}
+          onCancel={() => setStep('capture')}
+        />
       )}
       {step === 'review' && (
         <ReviewStep

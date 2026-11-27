@@ -31,6 +31,50 @@ beforeEach(() => {
   window.history.replaceState(null, '', '/phone.html');
 });
 
+async function addFiles(count) {
+  const input = document.querySelector('input[type="file"]');
+  const files = Array.from({ length: count }, (_, i) => new File([`x${i}`], `a${i}.jpg`, { type: 'image/jpeg' }));
+  fireEvent.change(input, { target: { files } });
+  await waitFor(() => expect(screen.getAllByAltText(/^Page \d+$/).length).toBe(count));
+}
+
+describe('background extraction in batches', () => {
+  it('sends 3 pages as soon as they are added and the rest when reading finishes, with page offsets', async () => {
+    render(<App />);
+    await addFiles(4);
+    await waitFor(() => expect(extract).toHaveBeenCalledTimes(1));
+    expect(extract.mock.calls[0][0]).toHaveLength(3);
+    expect(extract.mock.calls[0][1]).toEqual({ pageOffset: 0 });
+    fireEvent.click(screen.getByRole('button', { name: /read documents/i }));
+    await screen.findByText('Walter Brunnhuber');
+    expect(extract).toHaveBeenCalledTimes(2);
+    expect(extract.mock.calls[1][0]).toHaveLength(1);
+    expect(extract.mock.calls[1][1]).toEqual({ pageOffset: 3 });
+    expect(screen.getAllByRole('region', { name: /Walter Brunnhuber/ })).toHaveLength(1);
+    expect(screen.getByText('Anton Sedlmair')).toBeTruthy();
+  });
+
+  it('shows a failed batch with its message and recovers when reading is retried', async () => {
+    extract.mockReset();
+    extract.mockRejectedValueOnce(new Error('Rate limit')).mockResolvedValue({ patients: patients(), provider: 'demo' });
+    render(<App />);
+    await addFiles(1);
+    fireEvent.click(screen.getByRole('button', { name: /read documents/i }));
+    expect(await screen.findByText(/rate limit/i)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /retry reading/i }));
+    expect(await screen.findByText('Walter Brunnhuber')).toBeTruthy();
+    expect(extract).toHaveBeenCalledTimes(2);
+  });
+
+  it('opens the live scanner from the Scan with camera button and returns to the file picker when no camera is available', async () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /scan with camera/i }));
+    expect(await screen.findByText(/no camera available|needs https/i)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /use the file picker/i }));
+    expect(screen.getByRole('button', { name: /scan with camera/i })).toBeTruthy();
+  });
+});
+
 describe('phone App without a pairing', () => {
   it('shows both patients as separate cards, the not-paired note, no send button, and copy works', async () => {
     render(<App />);
@@ -57,7 +101,7 @@ describe('phone App without a pairing', () => {
     fireEvent.change(input, { target: { files: [new File(['x'], 'a.jpg', { type: 'image/jpeg' })] } });
     fireEvent.click(await screen.findByRole('button', { name: /read documents/i }));
     expect(await screen.findByText(/rate limit/i)).toBeTruthy();
-    expect(screen.getByRole('button', { name: /read documents/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /retry reading/i })).toBeTruthy();
   });
 });
 

@@ -4,11 +4,11 @@ export async function fetchHealth() {
   return res.json();
 }
 
-export async function extract(images) {
+export async function extract(images, { pageOffset } = {}) {
   const res = await fetch('/api/extract', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ images }),
+    body: JSON.stringify(pageOffset === undefined ? { images } : { images, pageOffset }),
   });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(body.error || `Request failed (${res.status})`);

@@ -37,3 +37,8 @@ button.link { border: none; background: none; color: #0b5cad; text-decoration: u
 .diff { width: 100%; border-collapse: collapse; }
 .diff th, .diff td { text-align: left; padding: 0.35rem 0.5rem; border-bottom: 1px solid #e6eaee; }
 .warning { background: #fde2e1; border-left: 4px solid #a31b14; padding: 0.6rem 0.75rem; border-radius: 6px; font-weight: 600; }
+.livescan__stage { position: relative; background: #000; border-radius: 12px; overflow: hidden; min-height: 12rem; }
+.livescan__stage video { width: 100%; display: block; }
+.livescan__flash { position: absolute; inset: 0; background: #fff; opacity: 0.8; }
+.thumbs__sent { position: absolute; top: -6px; right: -6px; background: #0b6b5b; color: #fff; border-radius: 50%; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; font-size: 0.8rem; }
+.dialog { position: fixed; left: 1rem; right: 1rem; bottom: 1rem; background: #fff; border-radius: 12px; padding: 1rem; box-shadow: 0 4px 24px rgb(0 0 0 / 35%); z-index: 20; }
