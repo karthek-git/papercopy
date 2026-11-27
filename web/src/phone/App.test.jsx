@@ -111,12 +111,12 @@ describe('native iPhone scanner', () => {
 });
 
 describe('phone App without a pairing', () => {
-  it('shows both patients as separate cards, the not-paired note, no send button, and copy works', async () => {
+  it('shows both patients as separate cards, a Pair with a PC button instead of a send button, and copy works', async () => {
     render(<App />);
     expect(await screen.findByText(/reading documents with: demo/i)).toBeTruthy();
     await readDocuments();
     expect(screen.getByText('Anton Sedlmair')).toBeTruthy();
-    expect(screen.getByText('Not paired with a PC. You can still copy items.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /pair with a pc/i })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /confirm and send/i })).toBeNull();
     fireEvent.click(screen.getAllByRole('button', { name: /^copy$/i })[0]);
     expect(copyText).toHaveBeenCalledTimes(1);
@@ -153,6 +153,58 @@ describe('demo mode warning', () => {
     render(<App />);
     await readDocuments();
     expect(screen.queryByText(/sample data/i)).toBeNull();
+  });
+});
+
+describe('pairing later, inside the app', () => {
+  const KEY = 'A'.repeat(43);
+  const SESSION = 'abcdefghijklmnopqrstuvwx';
+  const link = (host = window.location.host) => `http://${host}/phone.html?s=${SESSION}#k=${KEY}`;
+
+  async function openPairDialog() {
+    render(<App />);
+    await readDocuments();
+    fireEvent.click(screen.getByRole('button', { name: /pair with a pc/i }));
+    return screen.findByRole('dialog', { name: /pair with a pc/i });
+  }
+
+  it('opens a pairing dialog, accepts a pasted link from this server and then offers to send', async () => {
+    const dialog = await openPairDialog();
+    fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: link() } });
+    fireEvent.click(within(dialog).getByRole('button', { name: /^pair$/i }));
+    expect(await screen.findByRole('button', { name: /confirm and send to pc/i })).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByRole('button', { name: /pair with a pc/i })).toBeNull();
+  });
+
+  it('refuses a link from another server and keeps the dialog open with the reason', async () => {
+    const dialog = await openPairDialog();
+    fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: link('evil.example.com') } });
+    fireEvent.click(within(dialog).getByRole('button', { name: /^pair$/i }));
+    expect(await within(dialog).findByText(/another server/i)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /confirm and send to pc/i })).toBeNull();
+  });
+
+  it('refuses text that is not a pairing link', async () => {
+    const dialog = await openPairDialog();
+    fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: 'hello' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: /^pair$/i }));
+    expect(await within(dialog).findByText(/pairing link/i)).toBeTruthy();
+  });
+
+  it('Cancel closes the dialog without pairing', async () => {
+    const dialog = await openPairDialog();
+    fireEvent.click(within(dialog).getByRole('button', { name: /cancel/i }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('button', { name: /pair with a pc/i })).toBeTruthy();
+  });
+
+  it('the app works without ever pairing: copy still works and nothing mentions a missing PC as an error', async () => {
+    render(<App />);
+    await readDocuments();
+    expect(screen.queryByRole('alert', { name: /not paired/i })).toBeNull();
+    fireEvent.click(screen.getAllByRole('button', { name: /^copy$/i })[0]);
+    expect(copyText).toHaveBeenCalled();
   });
 });
 

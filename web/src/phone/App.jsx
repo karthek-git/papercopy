@@ -12,6 +12,7 @@ import CaptureStep from './CaptureStep.jsx';
 import LiveScan from './LiveScan.jsx';
 import ReviewStep from './ReviewStep.jsx';
 import ScanViewer from './ScanViewer.jsx';
+import PairDialog from './PairDialog.jsx';
 import Icon from '../ui/Icon.jsx';
 import '../styles.css';
 
@@ -28,6 +29,7 @@ export default function App() {
   const [selected, setSelected] = useState({});
   const [viewer, setViewer] = useState(null);
   const [sending, setSending] = useState(false);
+  const [pairOpen, setPairOpen] = useState(false);
   const [error, setError] = useState(null);
 
   useEffect(() => {
@@ -180,6 +182,7 @@ export default function App() {
           sending={sending}
           error={error}
           onSend={send}
+          onPair={() => setPairOpen(true)}
         />
       )}
       {step === 'sent' && (
@@ -187,6 +190,9 @@ export default function App() {
           <Icon name="check" />
           <p role="status">Sent. The photos and results were cleared from this page.</p>
         </div>
+      )}
+      {pairOpen && !pairing.paired && (
+        <PairDialog onPair={(text) => { const problem = pairing.pairFromLink(text); if (!problem) setPairOpen(false); return problem; }} onClose={() => setPairOpen(false)} />
       )}
       {viewer && <ScanViewer images={images} page={viewer.page} bbox={viewer.bbox} onClose={() => setViewer(null)} />}
     </main>

@@ -1,7 +1,7 @@
 import PatientCard from './PatientCard.jsx';
 import Icon from '../ui/Icon.jsx';
 
-export default function ReviewStep({ patients, selected, flagsByPatient, onToggle, onShowScan, demo, paired, sending, error, onSend }) {
+export default function ReviewStep({ patients, selected, flagsByPatient, onToggle, onShowScan, demo, paired, sending, error, onSend, onPair }) {
   return (
     <>
       <h2>Check and copy</h2>
@@ -35,7 +35,12 @@ export default function ReviewStep({ patients, selected, flagsByPatient, onToggl
               {sending ? 'Sending…' : 'Confirm and send to PC'}
             </button>
           ) : (
-            <p className="muted">Not paired with a PC. You can still copy items.</p>
+            <>
+              <p className="muted">Copy items above, or send them to a PC.</p>
+              <button type="button" className="btn btn--tonal btn--icon-lead" onClick={onPair}>
+                <Icon name="qr" size={18} />Pair with a PC
+              </button>
+            </>
           )}
         </div>
       </div>

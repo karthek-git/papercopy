@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { parsePairingLink } from '@shared/pairing.js';
 
 const SESSION = /^[A-Za-z0-9_-]{16,64}$/;
 const KEY = /^[A-Za-z0-9_-]{43}$/;
@@ -16,5 +17,12 @@ export function usePairing() {
     setState({ session: null, key: null });
     window.history.replaceState(null, '', window.location.pathname);
   }, []);
-  return { ...state, paired: Boolean(state.session && state.key), forget };
+  /** Pairs from a pasted or scanned link. Returns an error message, or null on success. */
+  const pairFromLink = useCallback((text) => {
+    const result = parsePairingLink(text, { host: window.location.host });
+    if (!result.ok) return result.error;
+    setState({ session: result.session, key: result.key });
+    return null;
+  }, []);
+  return { ...state, paired: Boolean(state.session && state.key), forget, pairFromLink };
 }

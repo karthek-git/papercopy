@@ -1,0 +1,16 @@
+{
+  "name": "Paper-to-PC",
+  "short_name": "Paper-to-PC",
+  "description": "Scan paper medical documents and hand the data on, with or without a PC.",
+  "start_url": "/phone.html",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6faf7",
+  "theme_color": "#006b5b",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

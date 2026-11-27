@@ -12,6 +12,17 @@ them encrypted to a hospital PC** that writes them to a FHIR record.
 > (which spends your Azure quota) and read the mock record at `/mock-fhir/_dump`. Run it only on a trusted
 > network for the demo. Add authentication before any real use.
 
+## Starting the phone app without a PC
+
+The phone page works on its own: open `https://<server>:3000/phone.html` directly (no pairing link),
+scan or choose photos, review and copy items. You only need a PC when you want to **send** items to it:
+tap **Pair with a PC** on the review screen, then scan the QR code shown on the PC page with the app's own
+camera, or paste the link from the PC page ("Copy link"). The scanned results stay on the phone while you
+pair. Only a link from the same server is accepted, and the key is kept in memory only.
+
+To install it like an app on the iPhone: open the page in Safari, Share > Add to Home Screen. It then
+opens full screen, straight into scanning.
+
 ## Two ways to hand data on
 
 1. **Copy per item** (phone page): every item has a Copy button; paste it into the hospital's separate
