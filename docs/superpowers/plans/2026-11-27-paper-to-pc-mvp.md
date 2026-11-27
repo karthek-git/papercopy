@@ -6,13 +6,14 @@
 
 **Architecture:** Two hand-off paths leave the phone page. Path A (organizer clarification): every extracted item has a copy button so the doctor can paste it into the hospital's separate iPhone app, which syncs to the PC itself. Path B (kept for hospitals without that infrastructure): the PC web page, described next. Path C (Stage 2, tasks 10-12): the same web app runs inside a thin native iOS shell that also contains a custom keyboard; the web app hands items to the keyboard through a bridge, and tapping an item inserts it into any focused field in any app. Stages 1 (tasks 1-9) works on its own in Safari; Stage 2 is optional and additive. One Node server serves two static pages (phone, PC), an extraction endpoint (a vision model behind a provider interface: Azure OpenAI in the EU, a local OpenAI-compatible server, or demo data; JSON-schema structured output), a dumb WebSocket relay that forwards ciphertext only, and an in-memory mock FHIR store. The PC creates a session and shows a QR code holding the session id and an AES-GCM key in the URL fragment (never sent to the server). The phone encrypts the doctor-confirmed JSON in the browser and sends it through the relay. A deterministic rules layer (schedule parser, status words, safety flags) sits after the model.
 
-**Tech Stack:** Node 24 (ESM, `node:test`), express, ws, qrcode, WebCrypto, Azure OpenAI (EU Data Zone) over plain `fetch` for the cloud provider, plain HTML/JS (no build step). Stage 2: Swift, UIKit (`UIInputViewController`), `WKWebView`, App Groups; built and tested by a teammate on a Mac (this dev machine is Linux and cannot compile iOS code).
+**Tech Stack:** Node 24 (ESM, `node:test`), express, ws, qrcode, WebCrypto, Azure OpenAI (EU Data Zone) over plain `fetch` for the cloud provider, React 18 (JSX, no TypeScript) built with Vite for the two pages, Vitest + Testing Library for components. Stage 2: Swift, UIKit (`UIInputViewController`), `WKWebView`, App Groups; built and tested by a teammate on a Mac (this dev machine is Linux and cannot compile iOS code).
 
 **Spec:** `/home/karthik/c/and/AndroidStudioProjects/neph2/Paper_to_PC_Solution.pdf` (Sections 2-5) and `/home/karthik/c/and/AndroidStudioProjects/neph2/bgn.md`. There is no separate design doc; the user opted out of the design conversation and asked for the MVP directly.
 
 ## Global Constraints
 
 - Target is an iPhone browser (Safari), so the phone page must be a plain web page with `<input type="file" accept="image/*" capture="environment" multiple>`; nothing is saved to the camera roll by the app.
+- UI is React (JSX) built by Vite into `dist/`, which the Node server serves. All logic that is not UI lives in framework-free ES modules under `shared/` (`schema.js`, `rules.js`, `flags.js`, `fhir.js`, `crypto.js`, `review.js`, `bridge.js`) that both the server and the pages import (browser side through the `@shared` alias), so the same code runs on phone, PC and server and is unit-tested with `node:test`. `shared/` must not use Node-only APIs. Components are tested with Vitest, jsdom and Testing Library.
 - Camera and WebCrypto need a secure context: the server must support HTTPS with a self-signed cert (Task 9); plain `localhost` is fine for development.
 - The AES key travels only in the QR URL fragment (`#k=...`), never in a query string, request body, or server log.
 - The relay stores nothing on disk, never logs message bodies, and deletes a session after delivery or disconnect.
@@ -24,7 +25,7 @@
 - Extraction runs behind a provider interface (design choice A: one provider per deployment, chosen by `EXTRACT_PROVIDER`: `azure` (the cloud option: Azure OpenAI in the EU), `openai-compatible` (local Ollama/vLLM/llama.cpp server) or `demo`). Default: `azure` when `AZURE_OPENAI_API_KEY` is set, otherwise `demo`. No automatic fallback or cross-check between providers; a provider failure is an error, never a silent switch, so data never leaves the chosen environment unexpectedly. Azure settings: `AZURE_OPENAI_ENDPOINT` (host must end in `.openai.azure.com` or `.cognitiveservices.azure.com`, `https` only), `AZURE_OPENAI_DEPLOYMENT`, `AZURE_OPENAI_API_KEY`, `AZURE_OPENAI_API_VERSION` (default `2024-10-21`, verify against current Azure docs). Request: `POST {endpoint}/openai/deployments/{deployment}/chat/completions?api-version={version}` with header `api-key`, images as `image_url` data URIs with `detail:'high'` (handwriting), and `response_format` json_schema strict. The code cannot verify the region or data-zone type: the README must instruct the operator to create the resource in an EU region (e.g. Sweden Central or West Europe), deploy as **Data Zone Standard (EU)**, and apply to Microsoft for modified abuse monitoring / zero data retention (reportedly approval-based, per Microsoft Q&A threads; confirm with Microsoft). At startup the server logs the Azure endpoint host (never keys). OpenAI-compatible: `OPENAI_COMPAT_BASE_URL`, `OPENAI_COMPAT_MODEL`, optional `OPENAI_COMPAT_API_KEY`. Demo returns `fixtures/demo-extraction.json`. The active provider name is exposed by `GET /api/health` and shown on the phone page so the doctor can see where documents are read.
 - FHIR version is R4; resources: Condition, MedicationStatement, AllergyIntolerance, Provenance.
 - Status vocabulary: certainty `confirmed|suspected|excluded|history`; med status `new|changed|unchanged|stopped|paused|temporary`.
-- Stage 2 (keyboard): the keyboard is a module of the same native app as the web shell, sharing data through an App Group container; the web app is unchanged apart from `public/bridge.js`. Keyboard items expire after 900 seconds by default, can be cleared on demand, and are wiped when the doctor finishes a scan. The keyboard must work without Full Access (verify on device; if iOS blocks the shared container without it, record a ruling and fall back to Full Access with a README note). Keyboard text uses `formatItemText`, so it always matches the copy button.
+- Stage 2 (keyboard): the keyboard is a module of the same native app as the web shell, sharing data through an App Group container; the web app is unchanged apart from `shared/bridge.js` and the `KeyboardActions` component. Keyboard items expire after 900 seconds by default, can be cleared on demand, and are wiped when the doctor finishes a scan. The keyboard must work without Full Access (verify on device; if iOS blocks the shared container without it, record a ruling and fall back to Full Access with a README note). Keyboard text uses `formatItemText`, so it always matches the copy button.
 - Out of scope for this plan (stretch): a custom URL scheme or share-sheet integration with the other iPhone app (copy and paste only), on-device de-identification, ICD-10-GM retrieval, ATC mapping, 2D medication-plan code, image deskew/shadow removal.
 
 ## Review Focus
@@ -37,29 +38,33 @@
 - Relay: phone connects before PC, third peer on the same session, oversized message, unknown session (Task 6).
 - Unconfirmed items are excluded from the FHIR bundle (Task 5).
 - Stage 2: expired or cleared items must never appear in the keyboard; a malformed or oversized bridge message must not crash the native shell; in plain Safari the bridge must be absent without errors and the keyboard buttons hidden (Tasks 10-12).
+- React state hygiene: after "Sent" or "New scan" no key, results or selection remain in state, and an unmounted PC page leaves no open socket (Tasks 8-9).
 - Copy text for items with missing fields (no strength, schedule or change; umlauts; very long free text) is still clean, never contains `undefined`/`null`, and copy works when `navigator.clipboard` is unavailable (Task 8).
 
 ---
 
-### Task 1: Scaffold and server skeleton
+### Task 1: Scaffold, server skeleton and Vite/React shell
 
 **Files:**
-- Create: `package.json`, `.gitignore`, `server/index.js`, `server/app.js`, `tests/health.test.js`
+- Create: `package.json`, `.gitignore`, `vite.config.js`, `server/index.js`, `server/app.js`, `tests/health.test.js`, `web/phone.html`, `web/pc.html`, `web/src/phone/main.jsx`, `web/src/pc/main.jsx`
 
 **Interfaces:**
-- Produces: `createApp(): express.Express` in `server/app.js` (JSON body limit 25mb, serves `public/`, `GET /api/health` → `{ok:true,demo:boolean}` where `demo` is true when `AZURE_OPENAI_API_KEY` is unset and `EXTRACT_PROVIDER` is unset; Task 3 later adds `provider`). `server/index.js` starts HTTP on `PORT` (default 3000).
+- Produces: `createApp(): express.Express` in `server/app.js` (JSON body limit 25mb, serves the Vite build output `dist/` when it exists, `GET /api/health` → `{ok:true,demo:boolean}` where `demo` is true when `AZURE_OPENAI_API_KEY` is unset and `EXTRACT_PROVIDER` is unset; Task 3 later adds `provider`). `server/index.js` starts HTTP on `PORT` (default 3000).
+- `package.json` scripts: `dev:server` = `node --watch server/index.js`, `dev:web` = `vite`, `build` = `vite build`, `start` = `node server/index.js`, `test` = `node --test tests/ && vitest run --passWithNoTests`.
+- `vite.config.js`: plugin `@vitejs/plugin-react`; `root: 'web'`; `build.outDir: '../dist'`, `emptyOutDir: true`; multi-page `build.rollupOptions.input` = `web/phone.html` and `web/pc.html`; `resolve.alias['@shared']` = the repo's `shared/` directory; `server.host: true`, `server.fs.allow: ['..']`, `server.proxy` forwarding `/api`, `/mock-fhir` and `/relay` (with `ws: true`) to `http://localhost:3000`; HTTPS from `certs/key.pem` and `certs/cert.pem` when they exist; `test` block with `environment: 'jsdom'` and `include: ['web/src/**/*.test.{js,jsx}']`.
+- The two `main.jsx` files mount a placeholder component ("Paper-to-PC phone" / "Paper-to-PC PC") into `#root`.
 
-- [ ] **Step 1:** In the project root run `git init`, then `npm init -y`, set `"type":"module"` and a `test` script `node --test tests/`, and `npm i express ws qrcode`. `.gitignore`: `node_modules`, `certs/`.
+- [ ] **Step 1:** In the project root `git` is already initialised. Run `npm init -y`, set `"type":"module"` and the scripts above, then `npm i express ws qrcode react react-dom` and `npm i -D vite @vitejs/plugin-react vitest jsdom @testing-library/react @testing-library/user-event`. `.gitignore` keeps `node_modules`, `certs/`, `dist/`.
 - [ ] **Step 2: Write failing test** `tests/health.test.js`: start `createApp()` on an ephemeral port, `GET /api/health` returns 200 and `{ok:true, demo:true}` when the key is unset.
 - [ ] **Step 3:** Run `npm test`. Expected: FAIL (module not found).
-- [ ] **Step 4:** Implement `createApp` and `server/index.js`.
-- [ ] **Step 5:** Run `npm test`. Expected: PASS.
-- [ ] **Step 6:** `git add -A && git commit -m "feat: server skeleton"`
+- [ ] **Step 4:** Implement `createApp`, `server/index.js`, `vite.config.js` and the two placeholder entries.
+- [ ] **Step 5:** Run `npm test`. Expected: PASS. Then run `npm run build`. Expected: `dist/phone.html` and `dist/pc.html` exist.
+- [ ] **Step 6:** `git add -A && git commit -m "feat: server skeleton and vite react shell"`
 
 ### Task 2: Schema, rules layer, patient grouping
 
 **Files:**
-- Create: `server/schema.js`, `server/rules.js`, `tests/rules.test.js`
+- Create: `shared/schema.js`, `shared/rules.js`, `tests/rules.test.js`
 
 **Interfaces:**
 - Produces from `schema.js`: `EXTRACTION_SCHEMA` (a JSON Schema object for `{patients: Patient[]}`, used as the `json_schema` for structured output) and `EXTRACTION_TOOL = {name:'record_extraction', schema: EXTRACTION_SCHEMA}`, `validateExtraction(obj): {ok:true,value}|{ok:false,error:string}`.
@@ -96,7 +101,7 @@
 ### Task 4: Safety flags
 
 **Files:**
-- Create: `server/flags.js`, `tests/flags.test.js`
+- Create: `shared/flags.js`, `tests/flags.test.js`
 
 **Interfaces:**
 - Produces: `safetyFlags(patient: Patient): Flag[]` with `Flag = {id, severity:'check', message:string, itemIds:string[]}`. Rules: (1) allergy item present while a discharge-letter document contains the text "keine bekannt" in an `allergies` item or a freetext item noted as no-allergies → "Allergy conflict between documents, please check"; (2) Ramipril and Sacubitril/Valsartan both present with neither stopped → "Both present, please check"; (3) NSAID (Ibuprofen, Diclofenac, Naproxen) plus an anticoagulant (Apixaban, Rivaroxaban, Edoxaban, Dabigatran, Phenprocoumon) not stopped → "please check". Every message includes "please check" and none gives an instruction to treat.
@@ -111,7 +116,7 @@
 ### Task 5: FHIR mapper
 
 **Files:**
-- Create: `server/fhir.js`, `tests/fhir.test.js`
+- Create: `shared/fhir.js`, `tests/fhir.test.js`
 
 **Interfaces:**
 - Consumes: Patient shape (Task 2).
@@ -126,12 +131,12 @@
 ### Task 6: Encrypted relay and crypto helpers
 
 **Files:**
-- Create: `server/relay.js`, `public/crypto.js`, `tests/relay.test.js`, `tests/crypto.test.js`
+- Create: `server/relay.js`, `shared/crypto.js`, `tests/relay.test.js`, `tests/crypto.test.js`
 - Modify: `server/index.js` (attach relay to the HTTP/HTTPS server)
 
 **Interfaces:**
 - Produces from `relay.js`: `attachRelay(httpServer, opts?: {maxBytes?:number (default 2_000_000), ttlMs?:number (default 600_000)}): void`. Clients connect to `/relay?session=<id>&role=pc|phone`. Rules: `session` must be 16-64 chars `[A-Za-z0-9_-]`, else close 4400; a second peer with the same role closes 4409; text frames are forwarded verbatim to the other role; if the other role is absent, phone frames are buffered (max 1 frame) until the PC connects and sent once; when either side closes or the TTL expires the session is deleted; frames above `maxBytes` close 1009; relay never parses or logs frame content.
-- Produces from `crypto.js` (browser + Node, uses `globalThis.crypto`): `generateKey(): Promise<string>` (base64url of 32 raw bytes), `encryptJson(keyB64u: string, obj: unknown): Promise<string>` (base64url of `iv(12) || ciphertext+tag`), `decryptJson(keyB64u: string, payload: string): Promise<unknown>` (throws on wrong key or tampering).
+- Produces from `shared/crypto.js` (browser + Node, uses `globalThis.crypto`, no Buffer): `generateKey(): Promise<string>` (base64url of 32 raw bytes), `encryptJson(keyB64u: string, obj: unknown): Promise<string>` (base64url of `iv(12) || ciphertext+tag`), `decryptJson(keyB64u: string, payload: string): Promise<unknown>` (throws on wrong key or tampering).
 
 - [ ] **Step 1: Write failing tests:** crypto round-trip returns the same object; wrong key rejects; flipping one byte of the payload rejects; two encryptions of the same object differ. Relay: phone frame reaches PC; phone connecting first has its frame delivered once the PC connects; a third `phone` peer is closed with 4409; unknown/short session id closes 4400; an oversized frame closes the socket; after the PC closes, the session is gone (reconnecting phone does not receive anything stale).
 - [ ] **Step 2:** Run `npm test`. Expected: FAIL.
@@ -154,42 +159,46 @@
 - [ ] **Step 4:** Run `npm test`. Expected: PASS.
 - [ ] **Step 5:** Commit `feat: mock fhir store`.
 
-### Task 8: Phone page (capture, extract, review, send)
+### Task 8: Phone page (React: capture, extract, review, copy, send)
 
 **Files:**
-- Create: `public/phone.html`, `public/phone.js`, `public/style.css`, `public/review.js`, `tests/review.test.js`
+- Modify: `web/src/phone/main.jsx`
+- Create: `web/src/phone/App.jsx`, `CaptureStep.jsx`, `ReviewStep.jsx`, `PatientCard.jsx`, `ItemRow.jsx`, `ScanViewer.jsx`, `usePairing.js`, `web/src/lib/clipboard.js`, `web/src/lib/resizeImage.js`, `web/src/lib/api.js`, `web/src/styles.css`, `shared/review.js`, `tests/review.test.js`, `web/src/phone/ItemRow.test.jsx`, `web/src/phone/App.test.jsx`
 
 **Interfaces:**
-- Consumes: `POST /api/extract`, `public/crypto.js`, relay at `/relay?role=phone`.
-- Produces from `review.js` (pure, testable in Node): `formatItemText(kind: 'diagnosis'|'medication'|'allergy'|'followup'|'freetext', item: Item): string`, `initialSelection(patient: Patient): string[]` (ids of items pre-ticked: everything with `confidence >= 0.7`; lower-confidence items start unticked and are marked "low confidence"), `confirmedPayload(patients: Patient[], selected: Record<string,string[]>, flagsByPatient): {patients:Patient[], confirmedIds:Record<string,string[]>, flags:Flag[]}`.
+- Consumes: `POST /api/extract`, `GET /api/health`, `@shared/crypto` (Task 6), relay at `/relay?role=phone`, `@shared/flags` (`safetyFlags`, Task 4).
+- Produces from `shared/review.js` (pure, testable in Node): `formatItemText(kind: 'diagnosis'|'medication'|'allergy'|'followup'|'freetext', item: Item): string`, `initialSelection(patient: Patient): string[]` (ids of items pre-ticked: everything with `confidence >= 0.7`; lower-confidence items start unticked and are marked "low confidence"), `confirmedPayload(patients: Patient[], selected: Record<string,string[]>, flagsByPatient): {patients:Patient[], confirmedIds:Record<string,string[]>, flags:Flag[]}`.
 - Copy line formats (exact, placeholder until the other app's format is known): medication `Apixaban 2.5 mg, 1-0-1-0 (changed: 5 mg -> 2.5 mg)` (strength, schedule and change parts omitted when absent; for stopped/paused/temporary/new the status word is appended in parentheses, e.g. `Metformin (stopped)`); diagnosis `<text> (suspected)` / `(resolved)` / `(history)` / `(excluded)`, nothing appended for plain confirmed-active; allergy `Allergy: <text>`; follow-up `Follow-up: <text>`; free text `Note: <text>`.
-- `public/phone.js` also produces `copyText(text: string): Promise<boolean>`: tries `navigator.clipboard.writeText`, falls back to a hidden textarea plus `document.execCommand('copy')`, resolves false on failure so the UI shows "Copy failed, select and copy manually".
-- Page flow: the header shows "Reading documents with: <provider>" from `GET /api/health`. Read `s` (session) from the query and `k` (key) from `location.hash`; if missing, do not block: hide the send action and show a small note "Not paired with a PC. You can still copy items.". Step 1: choose or take photos (multiple, shown as thumbnails, resized client-side to max 2000px JPEG 0.85 via canvas). Step 2: "Read documents" calls extract and shows a spinner. Step 3: one card per patient (name, DOB), sections Diagnoses / Medications / Allergies / Follow-ups / Other; each item row has a tick box, a Copy button (shows "Copied" for 1.5 s), chips (suspected, resolved, new, changed 5→2.5 mg, stopped, paused, handwritten), a low-confidence marker, and a "show on scan" button that displays the page with the bbox drawn over it. Safety flags appear in a "Please check" box above the lists. Copying works at any time, even before confirming. No copy-section or copy-all for now. Step 4: "Confirm and send to PC" (path B, shown only with a valid session and key) encrypts `confirmedPayload` and sends it over the relay, then clears images, results and the key from memory and shows "Sent. Nothing is stored on this phone."
+- `web/src/lib/clipboard.js`: `copyText(text: string): Promise<boolean>` tries `navigator.clipboard.writeText`, falls back to a hidden textarea plus `document.execCommand('copy')`, resolves false on failure. `web/src/lib/api.js`: `fetchHealth(): Promise<{ok:boolean,provider:string}>`, `extract(images: {mediaType,data}[]): Promise<{patients: Patient[], provider: string}>` (throws an `Error` with the server's message on non-200). `web/src/lib/resizeImage.js`: `resizeImage(file: File, maxPx = 2000, quality = 0.85): Promise<{mediaType:'image/jpeg', data:string /* base64 */, previewUrl:string}>` via canvas.
+- `usePairing(): {session: string|null, key: string|null, paired: boolean, forget(): void}` reads `s` from `location.search` and `k` from `location.hash`; `forget()` clears both from state and removes them from the URL with `history.replaceState`.
+- Components: `ItemRow({kind, item, checked, onToggle, onShowScan})` renders the tick box, a Copy button (shows "Copied" for 1.5 s, or "Copy failed, select and copy manually" when `copyText` resolves false), status chips, a low-confidence marker and a "show on scan" button. `PatientCard({patient, selectedIds, onToggle, flags, onShowScan})`. `ScanViewer({page, bbox, onClose})` shows the page image with the box drawn over it. `App` holds one state machine `capture | reading | review | sent | error` and the selected ids per patient.
+- Page flow: the header shows "Reading documents with: <provider>" from `fetchHealth`. Without a pairing, the send action is hidden and a small note says "Not paired with a PC. You can still copy items." Step 1: choose or take photos (multiple, shown as thumbnails, resized on the device). Step 2: "Read documents" calls `extract` and shows a spinner. Step 3: one card per patient (name, DOB; patients with different DOB are separate cards), sections Diagnoses / Medications / Allergies / Follow-ups / Other, safety flags in a "Please check" box above the lists. Copying works at any time, even before confirming; no copy-section or copy-all for now. Step 4: "Confirm and send to PC" (shown only when paired) encrypts `confirmedPayload` with `@shared/crypto` and sends it over the relay, then clears images, results, selection and the key from state, calls `forget()`, and shows "Sent. Nothing is stored on this phone."
 
-- [ ] **Step 1: Write failing tests** for `review.js`: `formatItemText('medication', …)` for Apixaban 2.5 mg 1-0-1-0 changed from 5 mg equals `Apixaban 2.5 mg, 1-0-1-0 (changed: 5 mg -> 2.5 mg)`; a medication with only `substance` yields just the substance (no `undefined`, `null` or trailing comma); Metformin stopped yields `Metformin (stopped)`; a suspected diagnosis yields `<text> (suspected)`; items with confidence 0.95 are pre-ticked and 0.4 are not; `confirmedPayload` includes only selected ids and carries flags; a patient with nothing selected yields an empty id list (not undefined).
+- [ ] **Step 1: Write failing tests.** `tests/review.test.js` (node): `formatItemText('medication', …)` for Apixaban 2.5 mg 1-0-1-0 changed from 5 mg equals `Apixaban 2.5 mg, 1-0-1-0 (changed: 5 mg -> 2.5 mg)`; a medication with only `substance` yields just the substance (no `undefined`, `null` or trailing comma); Metformin stopped yields `Metformin (stopped)`; a suspected diagnosis yields `<text> (suspected)`; items with confidence 0.95 are pre-ticked and 0.4 are not; `confirmedPayload` includes only selected ids and carries flags; a patient with nothing selected yields an empty id list (not undefined). `ItemRow.test.jsx` (Vitest + Testing Library): clicking Copy on a stopped Metformin calls the clipboard with `Metformin (stopped)` and shows "Copied"; when the clipboard rejects and the fallback fails it shows "Copy failed, select and copy manually"; clicking the tick box calls `onToggle` with the item id; a 0.4-confidence item shows the low-confidence marker. `App.test.jsx` with `api.js` mocked to return the demo fixture and no pairing params in the URL: after "Read documents" the Brunnhuber and Sedlmair cards render separately, the "Not paired with a PC" note is visible, no "Confirm and send to PC" button exists, and copy still works.
 - [ ] **Step 2:** Run `npm test`. Expected: FAIL.
-- [ ] **Step 3:** Implement `review.js`, then the page and styles (large touch targets, mobile-first, English UI with German source text left as-is).
-- [ ] **Step 4:** Run `npm test`. Expected: PASS. Manually open `/phone.html` with no session (the "Not paired" note shows and copy still works) and `/phone.html?s=test#k=test` (no console errors).
+- [ ] **Step 3:** Implement `review.js`, the lib files, the hook, the components and styles (large touch targets, mobile-first, English UI with German source text left as-is).
+- [ ] **Step 4:** Run `npm test`. Expected: PASS. Run `npm run build`, start the server in demo mode, open `/phone.html` and `/phone.html?s=test#k=test` and confirm no console errors.
 - [ ] **Step 5:** Commit `feat: phone page`.
 
-### Task 9: PC page, HTTPS, end-to-end check
+### Task 9: PC page (React), HTTPS, end-to-end check
 
 **Files:**
-- Create: `public/pc.html`, `public/pc.js`, `scripts/gen-cert.sh`, `tests/e2e.test.js`, `README.md`
-- Modify: `server/index.js` (HTTPS when `certs/key.pem` and `certs/cert.pem` exist, `PUBLIC_URL` env override for the QR link host)
-- Add endpoint in `server/app.js`: `GET /api/qr?text=<url>` → PNG via `qrcode`; text must start with `http`, else 400.
+- Modify: `web/src/pc/main.jsx`, `server/index.js` (HTTPS when `certs/key.pem` and `certs/cert.pem` exist), `server/app.js`
+- Create: `web/src/pc/App.jsx`, `PairingQr.jsx`, `ResultView.jsx`, `DiffPanel.jsx`, `usePcSession.js`, `web/src/pc/App.test.jsx`, `scripts/gen-cert.sh`, `tests/e2e.test.js`, `README.md`
+- Add endpoints in `server/app.js`: `GET /api/qr?text=<url>` → PNG via `qrcode` (text must start with `http`, else 400); `GET /api/config` → `{publicUrl: string|null}` from the `PUBLIC_URL` env var.
 
 **Interfaces:**
-- Consumes: `generateKey`, `decryptJson`, relay (`role=pc`), `toFhirBundle`, `/mock-fhir`.
-- Page flow: on load generate a session id (24 random chars) and key, show a QR for `<PUBLIC_URL>/phone.html?s=<id>#k=<key>` and a "Waiting for phone" status. On a relay message: decrypt; on failure show "Could not decrypt, please rescan" and write nothing. On success show per patient the confirmed lists, the flags, and a before/after panel (record from `/mock-fhir/_dump` before, and what the bundle would add). A "Write to record" button builds one bundle per patient via `toFhirBundle(patient, confirmedIds[patient.id], {scanId, confirmedAt})`, POSTs to `/mock-fhir`, then refreshes the "after" panel. A "New scan" button rotates session and key.
+- Consumes: `generateKey`, `decryptJson` (`@shared/crypto`), relay (`role=pc`), `toFhirBundle` (`@shared/fhir`), `/mock-fhir`.
+- Produces: `usePcSession(): {sessionId: string, phoneUrl: string, status: 'waiting'|'received'|'error', payload: ConfirmedPayload|null, error: string|null, rotate(): void}`. It generates a 24-character session id and a key, opens the PC relay socket, decrypts incoming frames, and closes the socket on unmount and on `rotate()`. `phoneUrl` is `<publicUrl or location.origin>/phone.html?s=<id>#k=<key>`.
+- Components: `PairingQr` (QR image from `/api/qr` plus the URL text and a "Waiting for phone" status), `ResultView` (per patient the confirmed lists and flags), `DiffPanel` (record from `/mock-fhir/_dump` before, and what the bundle would add), `App` with a "Write to record" button that builds one bundle per patient via `toFhirBundle(patient, confirmedIds[patient.id], {scanId, confirmedAt})`, POSTs each to `/mock-fhir`, then refreshes the "after" panel, and a "New scan" button that calls `rotate()`. A decrypt failure shows "Could not decrypt, please rescan" and writes nothing.
 - `gen-cert.sh`: `openssl req -x509` self-signed cert for `localhost` plus the LAN IP into `certs/`.
-- `README.md`: a "Local model on a Mac" section for the teammate (serve a vision model such as Gemma 4 through any OpenAI-compatible server, e.g. Ollama or an MLX server, on the Mac; either run this Node server on the Mac with `EXTRACT_PROVIDER=openai-compatible`, `OPENAI_COMPAT_BASE_URL=http://localhost:11434/v1` and `OPENAI_COMPAT_MODEL=<model>`, or point a server elsewhere at the Mac's LAN address; expect slower responses, so keep `EXTRACT_TIMEOUT_MS` high; the exact server flags and model names are for the teammate to confirm, they are not verified here), and a note that testing starts on Azure and the local provider is validated later with the same sample pages; the two hand-off paths (copy into the hospital's sync app vs the PC page for hospitals without it), the Universal Clipboard caveat, run steps (`npm start`, demo mode vs Azure settings, HTTPS cert for iPhone, `PUBLIC_URL`), the privacy caveat (real patient data needs an EU zero-retention deployment and DPO approval; this demo is for fake data only), and the not-implemented stretch list.
+- `README.md`: a "Local model on a Mac" section for the teammate (serve a vision model such as Gemma 4 through any OpenAI-compatible server, e.g. Ollama or an MLX server, on the Mac; either run this Node server on the Mac with `EXTRACT_PROVIDER=openai-compatible`, `OPENAI_COMPAT_BASE_URL=http://localhost:11434/v1` and `OPENAI_COMPAT_MODEL=<model>`, or point a server elsewhere at the Mac's LAN address; expect slower responses, so keep `EXTRACT_TIMEOUT_MS` high; the exact server flags and model names are for the teammate to confirm, they are not verified here), and a note that testing starts on Azure and the local provider is validated later with the same sample pages; the two hand-off paths (copy into the hospital's sync app vs the PC page for hospitals without it), the Universal Clipboard caveat, run steps (`npm run build` then `npm start`; `npm run dev:server` plus `npm run dev:web` for development, demo mode vs Azure settings, HTTPS cert for iPhone, `PUBLIC_URL`), the privacy caveat (real patient data needs an EU zero-retention deployment and DPO approval; this demo is for fake data only), and the not-implemented stretch list.
 
-- [ ] **Step 1: Write failing e2e test** `tests/e2e.test.js` (demo mode): start the server; open a PC ws and a phone ws on one session; generate a key; POST `/api/extract` with one dummy 1x1 JPEG; take the two demo patients, build `confirmedPayload` selecting all items, encrypt, send via phone ws; PC ws receives, decrypts; POST each `toFhirBundle` to `/mock-fhir`; `GET /mock-fhir/MedicationStatement` contains Apixaban with a note containing `2.5 mg`; `GET /mock-fhir/Condition` contains the Hyperkaliämie condition as `resolved`. A second case sends with the wrong key and asserts decrypt rejects and `_dump` stays empty. `GET /api/qr?text=javascript:alert(1)` → 400.
+- [ ] **Step 1: Write failing tests.** `tests/e2e.test.js` (node, demo mode): start the server; open a PC ws and a phone ws on one session; generate a key; POST `/api/extract` with one dummy 1x1 JPEG; take the two demo patients, build `confirmedPayload` selecting all items, encrypt, send via phone ws; PC ws receives and decrypts; POST each `toFhirBundle` to `/mock-fhir`; `GET /mock-fhir/MedicationStatement` contains Apixaban with a note containing `2.5 mg`; `GET /mock-fhir/Condition` contains the Hyperkaliämie condition as `resolved`. A second case sends with the wrong key and asserts decrypt rejects and `_dump` stays empty. `GET /api/qr?text=javascript:alert(1)` → 400; `GET /api/config` returns `{publicUrl:null}` when unset. `web/src/pc/App.test.jsx` (Vitest) with a fake `WebSocket` class: a payload encrypted with the page's own key renders both patients; a payload encrypted with a different key shows "Could not decrypt, please rescan" and no request to `/mock-fhir` is made; unmounting the component closes the socket; "New scan" changes the session id and closes the old socket.
 - [ ] **Step 2:** Run `npm test`. Expected: FAIL.
-- [ ] **Step 3:** Implement the PC page, QR endpoint, HTTPS startup and `gen-cert.sh`; write `README.md`.
+- [ ] **Step 3:** Implement the hook, components, endpoints, HTTPS startup and `gen-cert.sh`; write `README.md`.
 - [ ] **Step 4:** Run `npm test`. Expected: all tests PASS.
-- [ ] **Step 5:** Run `npm start`, open `https://localhost:3000/pc.html` (after `scripts/gen-cert.sh`), open the printed phone URL in a second tab, run the demo-mode flow end to end, and confirm the PC shows both patients unmerged, the allergy-conflict flag, and the before/after diff after "Write to record". Report anything that does not work rather than claiming success.
+- [ ] **Step 5:** Run `npm run build` and `npm start`, open `https://localhost:3000/pc.html` (after `scripts/gen-cert.sh`), open the printed phone URL in a second tab, run the demo-mode flow end to end, and confirm the PC shows both patients unmerged, the allergy-conflict flag, and the before/after diff after "Write to record". Report anything that does not work rather than claiming success.
 - [ ] **Step 6:** Commit `feat: pc page, https, e2e`.
 
 ---
@@ -206,18 +215,18 @@ Task 10 is plain web code and is tested here. Tasks 11-12 are Swift: write the f
 ### Task 10: Web bridge and "Send to keyboard" button
 
 **Files:**
-- Create: `public/bridge.js`, `tests/bridge.test.js`
-- Modify: `public/phone.js`, `public/phone.html`, `public/review.js` (add `toKeyboardItems`)
+- Create: `shared/bridge.js`, `tests/bridge.test.js`, `web/src/phone/KeyboardActions.jsx`, `web/src/phone/KeyboardActions.test.jsx`
+- Modify: `shared/review.js` (add `toKeyboardItems`), `web/src/phone/PatientCard.jsx`, `web/src/phone/App.jsx`
 
 **Interfaces:**
 - Consumes: `formatItemText(kind, item)`, `initialSelection` (Task 8).
 - Produces from `review.js`: `toKeyboardItems(patient: Patient, selectedIds: string[]): KeyboardItem[]` (selected items only, `label` truncated to 40 characters with an ellipsis, `text` from `formatItemText`).
 - Produces from `bridge.js`: `isNative(): boolean` (true only if `globalThis.webkit?.messageHandlers?.keyboardBridge` exists), `sendToKeyboard(items: KeyboardItem[], ttlSec?: number /* default 900 */): boolean`, `clearKeyboard(): boolean`; both return false (and do nothing) when not native; never throw.
-- Page: when `isNative()`, each patient card shows "Send selected to keyboard" and "Clear keyboard"; a short hint says "Switch to the Paper-to-PC keyboard in any app and tap an item." After the doctor finishes (the "Sent" screen or a "New scan" action) the page calls `clearKeyboard()`. When not native, none of this renders.
+- `KeyboardActions({patient, selectedIds}: Props): JSX.Element|null` renders nothing unless `isNative()`; otherwise "Send selected to keyboard" and "Clear keyboard" buttons and the hint "Switch to the Paper-to-PC keyboard in any app and tap an item." `PatientCard` renders it. After the doctor finishes (the "Sent" screen or a "New scan" action) `App` calls `clearKeyboard()`.
 
-- [ ] **Step 1: Write failing tests** in `tests/bridge.test.js` with a fake `globalThis.webkit.messageHandlers.keyboardBridge.postMessage` recorder: `isNative()` false without the fake and true with it; `sendToKeyboard([{...}], 60)` posts `{type:'set', items, expiresAt}` where `expiresAt` is about 60 s ahead; default ttl gives about 900 s; `clearKeyboard()` posts `{type:'clear'}`; both return false and post nothing when not native; `postMessage` throwing yields false, not an exception. In `tests/review.test.js` add: `toKeyboardItems` returns only selected items, truncates a 100-character substance to 40 characters ending in an ellipsis, and contains no patient name.
+- [ ] **Step 1: Write failing tests.** `tests/bridge.test.js` with a fake `globalThis.webkit.messageHandlers.keyboardBridge.postMessage` recorder: `isNative()` false without the fake and true with it; `sendToKeyboard([{...}], 60)` posts `{type:'set', items, expiresAt}` where `expiresAt` is about 60 s ahead; default ttl gives about 900 s; `clearKeyboard()` posts `{type:'clear'}`; both return false and post nothing when not native; `postMessage` throwing yields false, not an exception. In `tests/review.test.js` add: `toKeyboardItems` returns only selected items, truncates a 100-character substance to 40 characters ending in an ellipsis, and contains no patient name. `KeyboardActions.test.jsx`: renders nothing without the fake bridge; with it, clicking "Send selected to keyboard" posts the selected items only; clicking "Clear keyboard" posts `{type:'clear'}`.
 - [ ] **Step 2:** Run `npm test`. Expected: FAIL.
-- [ ] **Step 3:** Implement `bridge.js`, `toKeyboardItems`, and the page buttons (hidden unless native).
+- [ ] **Step 3:** Implement `bridge.js`, `toKeyboardItems`, the component, and wire it into `PatientCard` and `App`.
 - [ ] **Step 4:** Run `npm test`. Expected: PASS (whole suite).
 - [ ] **Step 5:** Commit `feat: web bridge for keyboard`.
 
@@ -260,4 +269,5 @@ Task 10 is plain web code and is tested here. Tasks 11-12 are Swift: write the f
 - **Coverage:** capture (T8), extraction with schema (T3), rules layer for schedules/status/grouping (T2), safety flags (T4), doctor review with source highlight and confidence (T8), QR-paired E2E relay (T6, T9), FHIR export with Provenance and before/after (T5, T7, T9). Stretch items are listed as out of scope. Stage 2 (tasks 10-12) adds the keyboard path. Provider choice A (switchable cloud / local / demo extraction) is covered by Task 3.
 - **Types:** `Patient`, `Item`, `Flag`, `confirmedPayload`, `toFhirBundle(patient, confirmedIds, meta)` and `encryptJson/decryptJson` are defined once (T2, T4, T5, T6, T8) and reused with the same names in T9.
 - **Stage 2 caveat:** tasks 11-12 cannot be compiled on this Linux machine; their tests run on the teammate's Mac, and the ledger must say "written, not compiled here" until they report back.
+- **Shared modules:** flags, FHIR, crypto, rules, schema, review and bridge live in `shared/` so the phone page, PC page and server import the same code (resolves the earlier gap where browser pages needed server-folder modules).
 - **Known gaps:** the extraction quality against the real 8 pages is untested because the sample pages are not in the repo (add them under `samples/` and compare to the Section 4 answer key before the pitch); no automated image cleanup; `PUBLIC_URL` must be set to the LAN address for a real phone.
