@@ -4,7 +4,7 @@
 import { argbFromHex, hexFromArgb, themeFromSourceColor } from '@material/material-color-utilities';
 import { writeFileSync } from 'node:fs';
 
-const SEED = '#0b6b5b'; // brand teal
+const SEED = '#4285f4'; // Google blue
 const theme = themeFromSourceColor(argbFromHex(SEED));
 
 const roles = {

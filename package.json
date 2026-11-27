@@ -12,7 +12,8 @@
     "dev:web": "vite",
     "build": "vite build",
     "start": "node --env-file-if-exists=.env server/index.js",
-    "gen:theme": "rolldown scripts/gen-theme.mjs --platform node --format esm --file .superpowers/gen-theme.bundle.mjs && node .superpowers/gen-theme.bundle.mjs"
+    "gen:theme": "rolldown scripts/gen-theme.mjs --platform node --format esm --file .superpowers/gen-theme.bundle.mjs && node .superpowers/gen-theme.bundle.mjs",
+    "gen:brand": "npm run gen:theme && python3 scripts/gen-icons.py"
   },
   "keywords": [],
   "type": "module",

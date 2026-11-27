@@ -12,6 +12,13 @@ them encrypted to a hospital PC** that writes them to a FHIR record.
 > (which spends your Azure quota) and read the mock record at `/mock-fhir/_dump`. Run it only on a trusted
 > network for the demo. Add authentication before any real use.
 
+## Changing the brand colour
+
+The whole Material 3 theme (light and dark) comes from one seed colour, currently Google blue `#4285f4`.
+Edit `SEED` in `scripts/gen-theme.mjs`, then run `npm run gen:brand`. That regenerates
+`web/src/theme.css`, the app icons, and the colours in the manifest and the browser `theme-color` tags.
+It needs Python 3 with Pillow for the icons. A test fails if the manifest or icons drift from the theme.
+
 ## Starting the phone app without a PC
 
 The phone page works on its own: open `https://<server>:3000/phone.html` directly (no pairing link),
