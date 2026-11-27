@@ -1,6 +1,6 @@
 import { chatCompletionsExtract } from './chatCompletions.js';
 
-const HOST_SUFFIXES = ['.openai.azure.com', '.cognitiveservices.azure.com'];
+const HOST_SUFFIXES = ['.openai.azure.com', '.cognitiveservices.azure.com', '.services.ai.azure.com'];
 
 function need(env, name) {
   const value = env[name];

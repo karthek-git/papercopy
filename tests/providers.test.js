@@ -37,6 +37,14 @@ test('getProvider picks azure when its key and endpoint are configured', () => {
   assert.equal(getProvider(AZURE_ENV).name, 'azure');
 });
 
+test('azure accepts a Foundry services.ai.azure.com endpoint and uses the same deployment path', async () => {
+  const { fn, calls } = recorder('{"patients":[]}');
+  const provider = getProvider({ ...AZURE_ENV, AZURE_OPENAI_ENDPOINT: 'https://r.services.ai.azure.com/' }, { fetch: fn });
+  assert.equal(provider.host, 'r.services.ai.azure.com');
+  await provider.extract(IMAGES);
+  assert.equal(calls[0].url, 'https://r.services.ai.azure.com/openai/deployments/d/chat/completions?api-version=2024-10-21');
+});
+
 test('azure rejects an http endpoint and a non-azure host, naming AZURE_OPENAI_ENDPOINT', () => {
   for (const endpoint of ['http://r.openai.azure.com', 'https://evil.example.com']) {
     assert.throws(

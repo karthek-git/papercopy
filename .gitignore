@@ -3,3 +3,7 @@ certs/
 dist/
 .idea/
 .superpowers/
+.env
+.env.*
+!.env.example
+ds/
