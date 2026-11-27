@@ -1,0 +1,2045 @@
+[
+  {
+    "name": "Walter Brunnhuber",
+    "dob": "1946-02-07",
+    "documents": [
+      {
+        "type": "Entlassungsbericht",
+        "date": "2026-10-30",
+        "page": 1
+      },
+      {
+        "type": "Entlassungsbericht",
+        "date": "2026-10-30",
+        "page": 2
+      },
+      {
+        "type": "Entlassbrief",
+        "date": "2026-08-21",
+        "page": 3
+      },
+      {
+        "type": "Entlassbrief",
+        "date": "2026-08-21",
+        "page": 4
+      },
+      {
+        "type": "Kardiologischer Arztbrief zur elektiven Kardioversion",
+        "date": "2026-09-16",
+        "page": 5
+      },
+      {
+        "type": "Medikationsplan",
+        "date": "2026-11-03",
+        "page": 6
+      },
+      {
+        "type": "Ambulanter Kurzbericht – Notfallbehandlung",
+        "date": "2026-08-14",
+        "page": 7
+      }
+    ],
+    "diagnoses": [
+      {
+        "id": "d1",
+        "text": "Akut dekompensierte Herzinsuffizienz bei HFrEF (LVEF 30 %), NYHA IV bei Aufnahme, NYHA III bei Entlassung",
+        "source": {
+          "page": 1,
+          "bbox": [
+            0.152,
+            0.395,
+            0.66,
+            0.029
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "certainty": "confirmed",
+        "status": "active",
+        "change": {
+          "from": "NYHA IV bei Aufnahme",
+          "to": "NYHA III bei Entlassung"
+        }
+      },
+      {
+        "id": "d2",
+        "text": "Akutes Nierenversagen (AKIN 2) bei chronischer Niereninsuffizienz, a.e. kardiorenal – Kreatinin max. 2,6 mg/dl, bei Entlassung 1,7 mg/dl (eGFR 40 ml/min, CKD G3b)",
+        "source": {
+          "page": 1,
+          "bbox": [
+            0.15,
+            0.424,
+            0.673,
+            0.03
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "certainty": "confirmed",
+        "status": "active",
+        "change": {
+          "from": "Kreatinin max. 2,6 mg/dl",
+          "to": "Kreatinin 1,7 mg/dl bei Entlassung"
+        }
+      },
+      {
+        "id": "d3",
+        "text": "Hyperkaliämie (K⁺ 6,1 mmol/l) – behoben",
+        "source": {
+          "page": 1,
+          "bbox": [
+            0.148,
+            0.454,
+            0.285,
+            0.016
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "certainty": "confirmed",
+        "status": "resolved",
+        "change": null
+      },
+      {
+        "id": "d4",
+        "text": "Vorhofflimmern, aktuell Sinusrhythmus unter Amiodaron",
+        "source": {
+          "page": 1,
+          "bbox": [
+            0.146,
+            0.47,
+            0.626,
+            0.017
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "certainty": "confirmed",
+        "status": "active",
+        "change": null
+      },
+      {
+        "id": "d5",
+        "text": "Z.n. elektrischer Kardioversion 09/2026",
+        "source": {
+          "page": 1,
+          "bbox": [
+            0.293,
+            0.471,
+            0.22,
+            0.016
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "certainty": "history",
+        "status": "history",
+        "change": null
+      },
+      {
+        "id": "d6",
+        "text": "Koronare Herzkrankheit",
+        "source": {
+          "page": 1,
+          "bbox": [
+            0.145,
+            0.485,
+            0.175,
+            0.015
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "certainty": "confirmed",
+        "status": "active",
+        "change": null
+      },
+      {
+        "id": "d7",
+        "text": "Diabetes mellitus Typ 2 (HbA1c 6,8 %)",
+        "source": {
+          "page": 1,
+          "bbox": [
+            0.143,
+            0.5,
+            0.272,
+            0.016
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "certainty": "confirmed",
+        "status": "active",
+        "change": null
+      },
+      {
+        "id": "d8",
+        "text": "Arterielle Hypertonie",
+        "source": {
+          "page": 1,
+          "bbox": [
+            0.142,
+            0.515,
+            0.161,
+            0.015
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "certainty": "confirmed",
+        "status": "active",
+        "change": null
+      },
+      {
+        "id": "d9",
+        "text": "Tachykardes Vorhofflimmern, Erstdiagnose 14.08.2026; CHA₂DS₂-VASc-Score 6, HAS-BLED-Score 1; Frequenzkontrolle mit Bisoprolol, orale Antikoagulation mit Apixaban",
+        "source": {
+          "page": 3,
+          "bbox": [
+            0.07,
+            0.435,
+            0.532,
+            0.048
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "certainty": "confirmed",
+        "status": "active",
+        "change": null
+      },
+      {
+        "id": "d10",
+        "text": "Herzinsuffizienz mit reduzierter Ejektionsfraktion (HFrEF), LVEF 35 %, NYHA II – a.e. tachykardieinduziert, DD ischämisch",
+        "source": {
+          "page": 3,
+          "bbox": [
+            0.068,
+            0.486,
+            0.607,
+            0.034
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "certainty": "confirmed",
+        "status": "active",
+        "change": null
+      },
+      {
+        "id": "d11",
+        "text": "Myokardschädigung (Troponin-Anstieg) bei tachykardem Vorhofflimmern",
+        "source": {
+          "page": 3,
+          "bbox": [
+            0.065,
+            0.521,
+            0.566,
+            0.016
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "certainty": "confirmed",
+        "status": "active",
+        "change": null
+      },
+      {
+        "id": "d12",
+        "text": "NSTEMI ausgeschlossen",
+        "source": {
+          "page": 3,
+          "bbox": [
+            0.632,
+            0.521,
+            0.166,
+            0.016
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "certainty": "excluded",
+        "status": "active",
+        "change": null
+      },
+      {
+        "id": "d13",
+        "text": "Koronare 1-Gefäß-Erkrankung (RCA 50 %) – Koronarangiographie 17.08.2026: keine interventionsbedürftigen Stenosen",
+        "source": {
+          "page": 3,
+          "bbox": [
+            0.064,
+            0.539,
+            0.8,
+            0.032
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "certainty": "confirmed",
+        "status": "active",
+        "change": null
+      },
+      {
+        "id": "d14",
+        "text": "Diabetes mellitus Typ 2 (HbA1c 7,1 %)",
+        "source": {
+          "page": 3,
+          "bbox": [
+            0.062,
+            0.574,
+            0.302,
+            0.017
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "certainty": "confirmed",
+        "status": "active",
+        "change": null
+      },
+      {
+        "id": "d15",
+        "text": "Arterielle Hypertonie",
+        "source": {
+          "page": 3,
+          "bbox": [
+            0.061,
+            0.591,
+            0.171,
+            0.017
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "certainty": "confirmed",
+        "status": "active",
+        "change": null
+      },
+      {
+        "id": "d16",
+        "text": "Chronische Niereninsuffizienz G3a (Kreatinin 1,4 mg/dl, eGFR 51 ml/min/1,73 m²)",
+        "source": {
+          "page": 3,
+          "bbox": [
+            0.06,
+            0.608,
+            0.606,
+            0.018
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "certainty": "confirmed",
+        "status": "active",
+        "change": null
+      },
+      {
+        "id": "d17",
+        "text": "Z.n. TUR-P 2019 bei benigner Prostatahyperplasie",
+        "source": {
+          "page": 3,
+          "bbox": [
+            0.059,
+            0.626,
+            0.39,
+            0.018
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "certainty": "history",
+        "status": "history",
+        "change": null
+      },
+      {
+        "id": "d1-2",
+        "text": "Koronare 1-Gefäß-Erkrankung mit 50%iger Stenose der RCA ohne Interventionsindikation",
+        "source": {
+          "page": 4,
+          "bbox": [
+            0.135,
+            0.075,
+            0.596,
+            0.021
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "certainty": "confirmed",
+        "status": "active",
+        "change": null
+      },
+      {
+        "id": "d2-2",
+        "text": "NSTEMI ausgeschlossen",
+        "source": {
+          "page": 4,
+          "bbox": [
+            0.134,
+            0.084,
+            0.798,
+            0.022
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "certainty": "excluded",
+        "status": "active",
+        "change": null
+      },
+      {
+        "id": "d3-2",
+        "text": "Myokardschädigung bei Tachykardie (Troponin-Anstieg)",
+        "source": {
+          "page": 4,
+          "bbox": [
+            0.252,
+            0.093,
+            0.522,
+            0.019
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "certainty": "confirmed",
+        "status": "active",
+        "change": null
+      },
+      {
+        "id": "d4-2",
+        "text": "HFrEF mit LVEF 35 %",
+        "source": {
+          "page": 5,
+          "bbox": [
+            0.099,
+            0.397,
+            0.14,
+            0.017
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "certainty": "confirmed",
+        "status": "active",
+        "change": null
+      },
+      {
+        "id": "d5-2",
+        "text": "Global reduzierte LV-Funktion, a.e. tachykardieinduziert",
+        "source": {
+          "page": 4,
+          "bbox": [
+            0.369,
+            0.114,
+            0.54,
+            0.019
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "certainty": "suspected",
+        "status": "active",
+        "change": null
+      },
+      {
+        "id": "d6-2",
+        "text": "Persistierendes Vorhofflimmern (ED 08/2026), CHA₂DS₂-VASc 6",
+        "source": {
+          "page": 5,
+          "bbox": [
+            0.1,
+            0.36,
+            0.447,
+            0.02
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "certainty": "confirmed",
+        "status": "active",
+        "change": null
+      },
+      {
+        "id": "d7-2",
+        "text": "Z.n. erfolgreicher elektrischer Kardioversion am 15.09.2026",
+        "source": {
+          "page": 5,
+          "bbox": [
+            0.099,
+            0.357,
+            0.787,
+            0.037
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "certainty": "history",
+        "status": "history",
+        "change": null
+      },
+      {
+        "id": "d8-2",
+        "text": "Diabetes mellitus Typ 2",
+        "source": {
+          "page": 5,
+          "bbox": [
+            0.408,
+            0.394,
+            0.156,
+            0.018
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "certainty": "confirmed",
+        "status": "active",
+        "change": null
+      },
+      {
+        "id": "d9-2",
+        "text": "Arterielle Hypertonie",
+        "source": {
+          "page": 5,
+          "bbox": [
+            0.567,
+            0.392,
+            0.147,
+            0.018
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "certainty": "confirmed",
+        "status": "active",
+        "change": null
+      },
+      {
+        "id": "d10-2",
+        "text": "CKD G3a",
+        "source": {
+          "page": 5,
+          "bbox": [
+            0.72,
+            0.391,
+            0.096,
+            0.017
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "certainty": "confirmed",
+        "status": "active",
+        "change": null
+      },
+      {
+        "id": "d1-3",
+        "text": "Tachykardes Vorhofflimmern, ED",
+        "source": {
+          "page": 7,
+          "bbox": [
+            0.086,
+            0.602,
+            0.308,
+            0.024
+          ],
+          "handwritten": true
+        },
+        "confidence": 0.99,
+        "certainty": "confirmed",
+        "status": "active",
+        "change": null
+      },
+      {
+        "id": "d2-3",
+        "text": "V.a. NSTEMI (Troponin-Dynamik)",
+        "source": {
+          "page": 7,
+          "bbox": [
+            0.084,
+            0.625,
+            0.319,
+            0.021
+          ],
+          "handwritten": true
+        },
+        "confidence": 0.99,
+        "certainty": "suspected",
+        "status": "active",
+        "change": null
+      },
+      {
+        "id": "d3-3",
+        "text": "V.a. kardiale Dekompensation",
+        "source": {
+          "page": 7,
+          "bbox": [
+            0.084,
+            0.646,
+            0.279,
+            0.023
+          ],
+          "handwritten": true
+        },
+        "confidence": 0.99,
+        "certainty": "suspected",
+        "status": "active",
+        "change": null
+      },
+      {
+        "id": "d4-3",
+        "text": "DM Typ 2",
+        "source": {
+          "page": 7,
+          "bbox": [
+            0.101,
+            0.316,
+            0.072,
+            0.026
+          ],
+          "handwritten": true
+        },
+        "confidence": 0.99,
+        "certainty": "confirmed",
+        "status": "active",
+        "change": null
+      },
+      {
+        "id": "d5-3",
+        "text": "Art. Hypertonie",
+        "source": {
+          "page": 7,
+          "bbox": [
+            0.173,
+            0.316,
+            0.122,
+            0.026
+          ],
+          "handwritten": true
+        },
+        "confidence": 0.99,
+        "certainty": "confirmed",
+        "status": "active",
+        "change": null
+      },
+      {
+        "id": "d6-3",
+        "text": "Niereninsuff. (Krea 1,4)",
+        "source": {
+          "page": 7,
+          "bbox": [
+            0.296,
+            0.316,
+            0.222,
+            0.027
+          ],
+          "handwritten": true
+        },
+        "confidence": 0.98,
+        "certainty": "confirmed",
+        "status": "active",
+        "change": null
+      },
+      {
+        "id": "d7-3",
+        "text": "Z.n. TUR-P 2019",
+        "source": {
+          "page": 7,
+          "bbox": [
+            0.52,
+            0.318,
+            0.148,
+            0.026
+          ],
+          "handwritten": true
+        },
+        "confidence": 0.98,
+        "certainty": "history",
+        "status": "history",
+        "change": null
+      }
+    ],
+    "medications": [
+      {
+        "id": "m1",
+        "text": "Sacubitril/Valsartan (Entresto®) 24 mg/26 mg – NEU (statt Ramipril)",
+        "source": {
+          "page": 2,
+          "bbox": [
+            0.178,
+            0.177,
+            0.589,
+            0.022
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Sacubitril/Valsartan",
+        "strength": "24 mg/26 mg",
+        "scheduleRaw": "1-0-1",
+        "status": "new",
+        "change": null,
+        "note": "Umstellung von Ramipril nach 36-stündiger Pause.",
+        "schedule": {
+          "morning": 1,
+          "noon": 0,
+          "evening": 1,
+          "night": 0
+        }
+      },
+      {
+        "id": "m2",
+        "text": "Empagliflozin (Jardiance®) 10 mg – NEU",
+        "source": {
+          "page": 2,
+          "bbox": [
+            0.176,
+            0.195,
+            0.504,
+            0.021
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Empagliflozin",
+        "strength": "10 mg",
+        "scheduleRaw": "1 0 0 0",
+        "status": "new",
+        "change": null,
+        "note": null,
+        "schedule": null
+      },
+      {
+        "id": "m3",
+        "text": "Apixaban 2,5 mg – Dosis reduziert",
+        "source": {
+          "page": 2,
+          "bbox": [
+            0.176,
+            0.213,
+            0.562,
+            0.021
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Apixaban",
+        "strength": "2,5 mg",
+        "scheduleRaw": "1-0-1",
+        "status": "changed",
+        "change": {
+          "from": "nicht angegeben",
+          "to": "2,5 mg 1-0-1"
+        },
+        "note": "Dosisreduktion laut Bericht bei Alter ≥ 80 Jahre und Kreatinin ≥ 1,5 mg/dl.",
+        "schedule": {
+          "morning": 1,
+          "noon": 0,
+          "evening": 1,
+          "night": 0
+        }
+      },
+      {
+        "id": "m4",
+        "text": "Torasemid 20 mg – Dosis erhöht",
+        "source": {
+          "page": 2,
+          "bbox": [
+            0.174,
+            0.23,
+            0.553,
+            0.023
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Torasemid",
+        "strength": "20 mg",
+        "scheduleRaw": "1 0 0 0",
+        "status": "changed",
+        "change": {
+          "from": "nicht angegeben",
+          "to": "20 mg"
+        },
+        "note": null,
+        "schedule": null
+      },
+      {
+        "id": "m5",
+        "text": "Amiodaron 200 mg – unverändert",
+        "source": {
+          "page": 2,
+          "bbox": [
+            0.172,
+            0.248,
+            0.551,
+            0.021
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Amiodaron",
+        "strength": "200 mg",
+        "scheduleRaw": "1 0 0 0",
+        "status": "unchanged",
+        "change": null,
+        "note": null,
+        "schedule": null
+      },
+      {
+        "id": "m6",
+        "text": "Bisoprolol 2,5 mg – unverändert",
+        "source": {
+          "page": 2,
+          "bbox": [
+            0.171,
+            0.266,
+            0.552,
+            0.021
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Bisoprolol",
+        "strength": "2,5 mg",
+        "scheduleRaw": "1 0 0 0",
+        "status": "unchanged",
+        "change": null,
+        "note": null,
+        "schedule": null
+      },
+      {
+        "id": "m7",
+        "text": "Atorvastatin 40 mg – unverändert",
+        "source": {
+          "page": 2,
+          "bbox": [
+            0.17,
+            0.284,
+            0.554,
+            0.021
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Atorvastatin",
+        "strength": "40 mg",
+        "scheduleRaw": "0 0 1 0",
+        "status": "unchanged",
+        "change": null,
+        "note": null,
+        "schedule": null
+      },
+      {
+        "id": "m8",
+        "text": "Pantoprazol 20 mg – unverändert",
+        "source": {
+          "page": 2,
+          "bbox": [
+            0.169,
+            0.302,
+            0.555,
+            0.022
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Pantoprazol",
+        "strength": "20 mg",
+        "scheduleRaw": "1 0 0 0",
+        "status": "unchanged",
+        "change": null,
+        "note": null,
+        "schedule": null
+      },
+      {
+        "id": "m9",
+        "text": "Abgesetzt: Ramipril (Umstellung auf Sacubitril/Valsartan – keine gleichzeitige Einnahme!)",
+        "source": {
+          "page": 2,
+          "bbox": [
+            0.164,
+            0.323,
+            0.523,
+            0.019
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Ramipril",
+        "strength": null,
+        "scheduleRaw": null,
+        "status": "stopped",
+        "change": null,
+        "note": "Umstellung auf Sacubitril/Valsartan – keine gleichzeitige Einnahme.",
+        "schedule": null
+      },
+      {
+        "id": "m10",
+        "text": "Abgesetzt: Metformin",
+        "source": {
+          "page": 2,
+          "bbox": [
+            0.164,
+            0.323,
+            0.599,
+            0.02
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Metformin",
+        "strength": null,
+        "scheduleRaw": null,
+        "status": "stopped",
+        "change": null,
+        "note": "Bei schwankender Nierenfunktion nicht wieder angesetzt.",
+        "schedule": null
+      },
+      {
+        "id": "m1-2",
+        "text": "Apixaban (Eliquis®) 5 mg",
+        "source": {
+          "page": 4,
+          "bbox": [
+            0.124,
+            0.241,
+            0.532,
+            0.024
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Apixaban",
+        "strength": "5 mg",
+        "scheduleRaw": "1 – 0 – 1 – 0",
+        "status": "new",
+        "change": null,
+        "note": null,
+        "schedule": {
+          "morning": 1,
+          "noon": 0,
+          "evening": 1,
+          "night": 0
+        }
+      },
+      {
+        "id": "m2-2",
+        "text": "Bisoprolol 5 mg",
+        "source": {
+          "page": 4,
+          "bbox": [
+            0.122,
+            0.263,
+            0.534,
+            0.025
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Bisoprolol",
+        "strength": "5 mg",
+        "scheduleRaw": "1 – 0 – 0 – 0",
+        "status": "new",
+        "change": null,
+        "note": null,
+        "schedule": {
+          "morning": 1,
+          "noon": 0,
+          "evening": 0,
+          "night": 0
+        }
+      },
+      {
+        "id": "m3-2",
+        "text": "Torasemid 10 mg",
+        "source": {
+          "page": 4,
+          "bbox": [
+            0.12,
+            0.286,
+            0.536,
+            0.025
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Torasemid",
+        "strength": "10 mg",
+        "scheduleRaw": "1 – 0 – 0 – 0",
+        "status": "new",
+        "change": null,
+        "note": null,
+        "schedule": {
+          "morning": 1,
+          "noon": 0,
+          "evening": 0,
+          "night": 0
+        }
+      },
+      {
+        "id": "m4-2",
+        "text": "Ramipril 5 mg",
+        "source": {
+          "page": 4,
+          "bbox": [
+            0.117,
+            0.308,
+            0.589,
+            0.026
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Ramipril",
+        "strength": "5 mg",
+        "scheduleRaw": "1 – 0 – 0 – 0",
+        "status": "unchanged",
+        "change": null,
+        "note": null,
+        "schedule": {
+          "morning": 1,
+          "noon": 0,
+          "evening": 0,
+          "night": 0
+        }
+      },
+      {
+        "id": "m5-2",
+        "text": "Metformin 1000 mg",
+        "source": {
+          "page": 4,
+          "bbox": [
+            0.116,
+            0.33,
+            0.812,
+            0.026
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Metformin",
+        "strength": "1000 mg",
+        "scheduleRaw": "1 – 0 – 1 – 0",
+        "status": "unchanged",
+        "change": null,
+        "note": "Pause 17.–19.08. nach KM-Gabe; am 19.08. wieder angesetzt.",
+        "schedule": {
+          "morning": 1,
+          "noon": 0,
+          "evening": 1,
+          "night": 0
+        }
+      },
+      {
+        "id": "m6-2",
+        "text": "Atorvastatin 40 mg",
+        "source": {
+          "page": 4,
+          "bbox": [
+            0.115,
+            0.353,
+            0.593,
+            0.026
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Atorvastatin",
+        "strength": "40 mg",
+        "scheduleRaw": "0 – 0 – 1 – 0",
+        "status": "unchanged",
+        "change": null,
+        "note": null,
+        "schedule": {
+          "morning": 0,
+          "noon": 0,
+          "evening": 1,
+          "night": 0
+        }
+      },
+      {
+        "id": "m7-2",
+        "text": "Pantoprazol 20 mg",
+        "source": {
+          "page": 4,
+          "bbox": [
+            0.113,
+            0.376,
+            0.593,
+            0.025
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Pantoprazol",
+        "strength": "20 mg",
+        "scheduleRaw": "1 – 0 – 0 – 0",
+        "status": "unchanged",
+        "change": null,
+        "note": null,
+        "schedule": {
+          "morning": 1,
+          "noon": 0,
+          "evening": 0,
+          "night": 0
+        }
+      },
+      {
+        "id": "m8-2",
+        "text": "Amiodaron 200 mg, 15.09.–21.09.2026",
+        "source": {
+          "page": 5,
+          "bbox": [
+            0.079,
+            0.568,
+            0.404,
+            0.026
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Amiodaron",
+        "strength": "200 mg",
+        "scheduleRaw": "1 – 1 – 1",
+        "status": "temporary",
+        "change": null,
+        "note": "Erste Stufe des Aufsättigungsschemas der neu begonnenen Amiodaron-Therapie.",
+        "schedule": {
+          "morning": 1,
+          "noon": 1,
+          "evening": 1,
+          "night": 0
+        }
+      },
+      {
+        "id": "m9-2",
+        "text": "Amiodaron 200 mg, 22.09.–28.09.2026",
+        "source": {
+          "page": 5,
+          "bbox": [
+            0.078,
+            0.593,
+            0.405,
+            0.027
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Amiodaron",
+        "strength": "200 mg",
+        "scheduleRaw": "1 – 0 – 1",
+        "status": "temporary",
+        "change": null,
+        "note": "Zweite Stufe des Aufsättigungsschemas.",
+        "schedule": {
+          "morning": 1,
+          "noon": 0,
+          "evening": 1,
+          "night": 0
+        }
+      },
+      {
+        "id": "m10-2",
+        "text": "Amiodaron 200 mg, ab 29.09.2026 (Erhaltungsdosis)",
+        "source": {
+          "page": 5,
+          "bbox": [
+            0.079,
+            0.618,
+            0.405,
+            0.025
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Amiodaron",
+        "strength": "200 mg",
+        "scheduleRaw": "1 – 0 – 0",
+        "status": "new",
+        "change": null,
+        "note": "Erhaltungsdosis der neu begonnenen Amiodaron-Therapie.",
+        "schedule": {
+          "morning": 1,
+          "noon": 0,
+          "evening": 0,
+          "night": 0
+        }
+      },
+      {
+        "id": "m11",
+        "text": "Bisoprolol auf 2,5 mg 1-0-0 reduziert",
+        "source": {
+          "page": 5,
+          "bbox": [
+            0.448,
+            0.643,
+            0.298,
+            0.022
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Bisoprolol",
+        "strength": "2,5 mg",
+        "scheduleRaw": "1-0-0",
+        "status": "changed",
+        "change": {
+          "from": "5 mg",
+          "to": "2,5 mg"
+        },
+        "note": "Wegen der Bradykardiegefährdung unter Amiodaron.",
+        "schedule": {
+          "morning": 1,
+          "noon": 0,
+          "evening": 0,
+          "night": 0
+        }
+      },
+      {
+        "id": "m12",
+        "text": "Apixaban 5 mg 1-0-1 unverändert fortführen",
+        "source": {
+          "page": 5,
+          "bbox": [
+            0.068,
+            0.643,
+            0.873,
+            0.045
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Apixaban",
+        "strength": "5 mg",
+        "scheduleRaw": "1-0-1",
+        "status": "unchanged",
+        "change": null,
+        "note": "Mindestens 4 Wochen nach Kardioversion und bei einem CHA₂DS₂-VASc-Score von 6 dauerhaft.",
+        "schedule": {
+          "morning": 1,
+          "noon": 0,
+          "evening": 1,
+          "night": 0
+        }
+      },
+      {
+        "id": "m13",
+        "text": "Eliquis 5 mg",
+        "source": {
+          "page": 6,
+          "bbox": [
+            0.294,
+            0.078,
+            0.036,
+            0.866
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Apixaban",
+        "strength": "5 mg",
+        "scheduleRaw": "1 0 1 0",
+        "status": "unchanged",
+        "change": null,
+        "note": "Grund: Blutverdünnung (VHF).",
+        "schedule": null
+      },
+      {
+        "id": "m14",
+        "text": "Bisoprolol-ratiopharm 2,5 mg",
+        "source": {
+          "page": 6,
+          "bbox": [
+            0.33,
+            0.078,
+            0.037,
+            0.866
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Bisoprolol",
+        "strength": "2,5 mg",
+        "scheduleRaw": "1 0 0 0",
+        "status": "unchanged",
+        "change": null,
+        "note": "Grund: Herz.",
+        "schedule": null
+      },
+      {
+        "id": "m15",
+        "text": "Amiodaron-ratiopharm 200 mg",
+        "source": {
+          "page": 6,
+          "bbox": [
+            0.367,
+            0.078,
+            0.037,
+            0.866
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Amiodaron",
+        "strength": "200 mg",
+        "scheduleRaw": "1 0 0 0",
+        "status": "unchanged",
+        "change": null,
+        "note": "Grund: Herzrhythmus.",
+        "schedule": null
+      },
+      {
+        "id": "m16",
+        "text": "Ramipril HEXAL 5 mg",
+        "source": {
+          "page": 6,
+          "bbox": [
+            0.404,
+            0.078,
+            0.036,
+            0.866
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Ramipril",
+        "strength": "5 mg",
+        "scheduleRaw": "1 0 0 0",
+        "status": "unchanged",
+        "change": null,
+        "note": "Grund: Bluthochdruck.",
+        "schedule": null
+      },
+      {
+        "id": "m17",
+        "text": "Torasemid AL 10 mg",
+        "source": {
+          "page": 6,
+          "bbox": [
+            0.44,
+            0.078,
+            0.036,
+            0.866
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Torasemid",
+        "strength": "10 mg",
+        "scheduleRaw": "1 0 0 0",
+        "status": "unchanged",
+        "change": null,
+        "note": "morgens; Grund: Herzschwäche.",
+        "schedule": null
+      },
+      {
+        "id": "m18",
+        "text": "Metformin-ratiopharm 1000 mg",
+        "source": {
+          "page": 6,
+          "bbox": [
+            0.476,
+            0.078,
+            0.036,
+            0.866
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Metformin",
+        "strength": "1000 mg",
+        "scheduleRaw": "1 0 1 0",
+        "status": "unchanged",
+        "change": null,
+        "note": "zu den Mahlzeiten; Grund: Diabetes.",
+        "schedule": null
+      },
+      {
+        "id": "m19",
+        "text": "Atorvastatin AL 40 mg",
+        "source": {
+          "page": 6,
+          "bbox": [
+            0.512,
+            0.078,
+            0.036,
+            0.866
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Atorvastatin",
+        "strength": "40 mg",
+        "scheduleRaw": "0 0 1 0",
+        "status": "unchanged",
+        "change": null,
+        "note": "Grund: Cholesterin.",
+        "schedule": null
+      },
+      {
+        "id": "m20",
+        "text": "Pantoprazol TAD 20 mg",
+        "source": {
+          "page": 6,
+          "bbox": [
+            0.548,
+            0.078,
+            0.037,
+            0.866
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99,
+        "substance": "Pantoprazol",
+        "strength": "20 mg",
+        "scheduleRaw": "1 0 0 0",
+        "status": "unchanged",
+        "change": null,
+        "note": "vor dem Frühstück; Grund: Magenschutz.",
+        "schedule": null
+      },
+      {
+        "id": "m1-3",
+        "text": "Ramipril 5 1-0-0",
+        "source": {
+          "page": 7,
+          "bbox": [
+            0.096,
+            0.387,
+            0.144,
+            0.024
+          ],
+          "handwritten": true
+        },
+        "confidence": 0.98,
+        "substance": "Ramipril",
+        "strength": "5",
+        "scheduleRaw": "1-0-0",
+        "status": "unchanged",
+        "change": null,
+        "note": null,
+        "schedule": {
+          "morning": 1,
+          "noon": 0,
+          "evening": 0,
+          "night": 0
+        }
+      },
+      {
+        "id": "m2-3",
+        "text": "Metformin 1000 1-0-1; Metformin pausieren (KM)",
+        "source": {
+          "page": 7,
+          "bbox": [
+            0.242,
+            0.388,
+            0.197,
+            0.026
+          ],
+          "handwritten": true
+        },
+        "confidence": 0.98,
+        "substance": "Metformin",
+        "strength": "1000",
+        "scheduleRaw": "1-0-1",
+        "status": "paused",
+        "change": null,
+        "note": "Metformin pausieren (KM), siehe Empfehlungen auf Seite 1.",
+        "schedule": {
+          "morning": 1,
+          "noon": 0,
+          "evening": 1,
+          "night": 0
+        }
+      },
+      {
+        "id": "m3-3",
+        "text": "Atorvastatin 40 0-0-1",
+        "source": {
+          "page": 7,
+          "bbox": [
+            0.095,
+            0.409,
+            0.201,
+            0.022
+          ],
+          "handwritten": true
+        },
+        "confidence": 0.98,
+        "substance": "Atorvastatin",
+        "strength": "40",
+        "scheduleRaw": "0-0-1",
+        "status": "unchanged",
+        "change": null,
+        "note": null,
+        "schedule": {
+          "morning": 0,
+          "noon": 0,
+          "evening": 1,
+          "night": 0
+        }
+      },
+      {
+        "id": "m4-3",
+        "text": "Pantoprazol 20 1-0-0",
+        "source": {
+          "page": 7,
+          "bbox": [
+            0.297,
+            0.409,
+            0.176,
+            0.023
+          ],
+          "handwritten": true
+        },
+        "confidence": 0.98,
+        "substance": "Pantoprazol",
+        "strength": "20",
+        "scheduleRaw": "1-0-0",
+        "status": "unchanged",
+        "change": null,
+        "note": null,
+        "schedule": {
+          "morning": 1,
+          "noon": 0,
+          "evening": 0,
+          "night": 0
+        }
+      },
+      {
+        "id": "m5-3",
+        "text": "Heparin 5.000 IE i.v.",
+        "source": {
+          "page": 7,
+          "bbox": [
+            0.087,
+            0.561,
+            0.185,
+            0.025
+          ],
+          "handwritten": true
+        },
+        "confidence": 0.98,
+        "substance": "Heparin",
+        "strength": "5.000 IE",
+        "scheduleRaw": null,
+        "status": "unchanged",
+        "change": null,
+        "note": "Akutgabe i.v. in der ZNA.",
+        "schedule": null
+      },
+      {
+        "id": "m6-3",
+        "text": "Metoprolol 5 mg i.v. (2x)",
+        "source": {
+          "page": 7,
+          "bbox": [
+            0.273,
+            0.561,
+            0.212,
+            0.025
+          ],
+          "handwritten": true
+        },
+        "confidence": 0.98,
+        "substance": "Metoprolol",
+        "strength": "5 mg",
+        "scheduleRaw": "2x",
+        "status": "unchanged",
+        "change": null,
+        "note": "Akutgabe i.v. in der ZNA.",
+        "schedule": null
+      },
+      {
+        "id": "m7-3",
+        "text": "Furosemid 40 mg i.v.",
+        "source": {
+          "page": 7,
+          "bbox": [
+            0.485,
+            0.561,
+            0.165,
+            0.025
+          ],
+          "handwritten": true
+        },
+        "confidence": 0.99,
+        "substance": "Furosemid",
+        "strength": "40 mg",
+        "scheduleRaw": null,
+        "status": "unchanged",
+        "change": null,
+        "note": "Akutgabe i.v. in der ZNA.",
+        "schedule": null
+      }
+    ],
+    "allergies": [
+      {
+        "id": "a1",
+        "text": "keine bekannt",
+        "source": {
+          "page": 1,
+          "bbox": [
+            0.14,
+            0.533,
+            0.172,
+            0.016
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99
+      },
+      {
+        "id": "a2",
+        "text": "Jodhaltige Kontrastmittel (Urtikaria 2019) – Koronarangiographie unter Prämedikation (Prednisolon/Clemastin) komplikationslos.",
+        "source": {
+          "page": 3,
+          "bbox": [
+            0.047,
+            0.677,
+            0.847,
+            0.034
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99
+      },
+      {
+        "id": "a1-2",
+        "text": "Kontrastmittel (jodhaltig)",
+        "source": {
+          "page": 6,
+          "bbox": [
+            0.213,
+            0.682,
+            0.029,
+            0.264
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99
+      },
+      {
+        "id": "a1-3",
+        "text": "KM (Urtikaria 2019)",
+        "source": {
+          "page": 7,
+          "bbox": [
+            0.31,
+            0.352,
+            0.161,
+            0.023
+          ],
+          "handwritten": true
+        },
+        "confidence": 0.98
+      }
+    ],
+    "followups": [
+      {
+        "id": "f1",
+        "text": "Kontrolle von Kreatinin und Kalium in 1 Woche.",
+        "source": {
+          "page": 2,
+          "bbox": [
+            0.159,
+            0.361,
+            0.294,
+            0.019
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99
+      },
+      {
+        "id": "f2",
+        "text": "Bei stabiler Nierenfunktion und RR syst. > 100 mmHg Steigerung von Sacubitril/Valsartan auf 49/51 mg 1-0-1 in 2–4 Wochen empfohlen.",
+        "source": {
+          "page": 2,
+          "bbox": [
+            0.158,
+            0.363,
+            0.722,
+            0.031
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99
+      },
+      {
+        "id": "f3",
+        "text": "Tägliche Gewichtskontrolle.",
+        "source": {
+          "page": 2,
+          "bbox": [
+            0.688,
+            0.382,
+            0.19,
+            0.019
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99
+      },
+      {
+        "id": "f4",
+        "text": "Kardiologische Wiedervorstellung mit Echokardiographie.",
+        "source": {
+          "page": 2,
+          "bbox": [
+            0.158,
+            0.391,
+            0.396,
+            0.019
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99
+      },
+      {
+        "id": "f5",
+        "text": "Evaluation einer ICD-Implantation nach 3 Monaten optimaler Herzinsuffizienztherapie (ca. 01/2027).",
+        "source": {
+          "page": 2,
+          "bbox": [
+            0.158,
+            0.393,
+            0.721,
+            0.031
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99
+      },
+      {
+        "id": "f1-2",
+        "text": "Elektive elektrische Kardioversion nach mindestens 3 Wochen effektiver Antikoagulation; Termin am 15.09.2026 in der Kardiologischen Gemeinschaftspraxis Dr. Sattler / Dr. Demir vereinbart. Apixaban keinesfalls pausieren!",
+        "source": {
+          "page": 4,
+          "bbox": [
+            0.119,
+            0.429,
+            0.816,
+            0.047
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99
+      },
+      {
+        "id": "f2-2",
+        "text": "Kontrolle von Kreatinin und Kalium in 1 Woche",
+        "source": {
+          "page": 4,
+          "bbox": [
+            0.119,
+            0.478,
+            0.356,
+            0.019
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99
+      },
+      {
+        "id": "f3-2",
+        "text": "Echokardiographische Kontrolle in 3 Monaten; bei persistierender LVEF ≤ 35 % unter optimaler Therapie Evaluation einer ICD-Implantation",
+        "source": {
+          "page": 4,
+          "bbox": [
+            0.115,
+            0.495,
+            0.777,
+            0.034
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99
+      },
+      {
+        "id": "f4-2",
+        "text": "Tägliche Gewichtskontrolle; bei Zunahme > 2 kg in 3 Tagen Vorstellung",
+        "source": {
+          "page": 4,
+          "bbox": [
+            0.114,
+            0.531,
+            0.535,
+            0.02
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99
+      },
+      {
+        "id": "f5-2",
+        "text": "TSH, fT4, Leberwerte und EKG in 6 Wochen (Amiodaron)",
+        "source": {
+          "page": 5,
+          "bbox": [
+            0.071,
+            0.736,
+            0.437,
+            0.021
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99
+      },
+      {
+        "id": "f6",
+        "text": "Echokardiographische Kontrolle 11/2026",
+        "source": {
+          "page": 5,
+          "bbox": [
+            0.071,
+            0.755,
+            0.34,
+            0.022
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99
+      },
+      {
+        "id": "f1-3",
+        "text": "Stationäre Aufnahme K3 (Kardiologie), Koro geplant → KM-Allergie: Prämedikation!",
+        "source": {
+          "page": 7,
+          "bbox": [
+            0.081,
+            0.723,
+            0.618,
+            0.023
+          ],
+          "handwritten": true
+        },
+        "confidence": 0.97
+      }
+    ],
+    "freetext": [
+      {
+        "id": "t1",
+        "text": "Stationäre Behandlung 22.10.2026 bis 30.10.2026. Aufnahme mit Ruhedyspnoe, ausgeprägten Beinödemen und Gewichtszunahme von 6 kg. Kreatinin 2,6 mg/dl (eGFR 24 ml/min) und Kalium 6,1 mmol/l. Unter intravenöser Diurese sowie Pausierung von Ramipril und Metformin Rekompensation (−7,5 kg) und Besserung der Nierenfunktion.",
+        "source": {
+          "page": 1,
+          "bbox": [
+            0.133,
+            0.574,
+            0.741,
+            0.063
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99
+      },
+      {
+        "id": "t2",
+        "text": "Echokardiographisch LVEF 30 % trotz Sinusrhythmus. Unter Amiodaron TSH 2,1 mU/l, Leberwerte unauffällig. Ein Mineralokortikoid-Rezeptorantagonist wurde wegen der Hyperkaliämie nicht begonnen.",
+        "source": {
+          "page": 2,
+          "bbox": [
+            0.178,
+            0.096,
+            0.688,
+            0.038
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99
+      },
+      {
+        "id": "t3",
+        "text": "Stationärer Aufenthalt 14.08.2026 bis 21.08.2026. Zuweisung durch die Hausärztin bei seit zwei Tagen bestehendem Herzrasen und Belastungsdyspnoe. In der Notaufnahme tachykardes Vorhofflimmern (148/min) mit Troponin-Dynamik (hs-TnT 64 → 88 ng/l) und Zeichen der kardialen Dekompensation.",
+        "source": {
+          "page": 3,
+          "bbox": [
+            0.043,
+            0.741,
+            0.854,
+            0.055
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99
+      },
+      {
+        "id": "t1-2",
+        "text": "Koronarangiographie am 17.08.2026 unter Prämedikation bei bekannter Kontrastmittelallergie.",
+        "source": {
+          "page": 4,
+          "bbox": [
+            0.137,
+            0.062,
+            0.734,
+            0.023
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99
+      },
+      {
+        "id": "t2-2",
+        "text": "Unter Bisoprolol Frequenzkontrolle (HF bei Entlassung 84/min, weiterhin Vorhofflimmern). Orale Antikoagulation mit Apixaban seit 17.08.2026; Kriterien für eine Dosisreduktion nicht erfüllt (Alter 80 J., Gewicht 78 kg, Kreatinin 1,4 mg/dl).",
+        "source": {
+          "page": 4,
+          "bbox": [
+            0.13,
+            0.128,
+            0.808,
+            0.05
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99
+      },
+      {
+        "id": "t3-2",
+        "text": "Unter Torasemid Rekompensation mit Gewichtsabnahme von 2,5 kg.",
+        "source": {
+          "page": 4,
+          "bbox": [
+            0.278,
+            0.176,
+            0.511,
+            0.021
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99
+      },
+      {
+        "id": "t4",
+        "text": "Am 15.09.2026 elektrische Kardioversion in Analgosedierung mit Propofol, einmalig 150 J biphasisch; stabiler Sinusrhythmus (HF 62/min), komplikationsloser Verlauf. Durchgehende Einnahme von Apixaban seit 17.08.2026 (> 3 Wochen) dokumentiert.",
+        "source": {
+          "page": 5,
+          "bbox": [
+            0.073,
+            0.435,
+            0.854,
+            0.057
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99
+      },
+      {
+        "id": "t5",
+        "text": "Medikationsplan: Gewicht 79 kg, Kreatinin 1,4 mg/dl.",
+        "source": {
+          "page": 6,
+          "bbox": [
+            0.212,
+            0.288,
+            0.028,
+            0.207
+          ],
+          "handwritten": false
+        },
+        "confidence": 0.99
+      },
+      {
+        "id": "t1-3",
+        "text": "Seit 2 Tagen Herzrasen und Luftnot bei Belastung, heute Druck auf der Brust (NRS 4). Keine Synkope. Zuweisung durch den Hausarzt wegen Tachykardie.",
+        "source": {
+          "page": 7,
+          "bbox": [
+            0.105,
+            0.207,
+            0.675,
+            0.048
+          ],
+          "handwritten": true
+        },
+        "confidence": 0.98
+      },
+      {
+        "id": "t2-3",
+        "text": "Ankunft 10:20 Uhr; Triage orange; Uhrzeit Entlassung/Verlegung 11:45 Uhr.",
+        "source": {
+          "page": 7,
+          "bbox": null,
+          "handwritten": true
+        },
+        "confidence": 0.98
+      },
+      {
+        "id": "t3-3",
+        "text": "Vitalparameter: RR 142/[unleserlich], HF 148, SpO₂ 94 %, Temp. 36,9, BZ [unleserlich], GCS 15.",
+        "source": {
+          "page": 7,
+          "bbox": [
+            0.098,
+            0.285,
+            0.509,
+            0.022
+          ],
+          "handwritten": true
+        },
+        "confidence": 0.76
+      },
+      {
+        "id": "t4-2",
+        "text": "EKG: Absolute Arrhythmie bei VHF, HF 148/min, keine ST-Hebungen, diskrete ST-Senkungen V5/6.",
+        "source": {
+          "page": 7,
+          "bbox": [
+            0.093,
+            0.446,
+            0.713,
+            0.024
+          ],
+          "handwritten": true
+        },
+        "confidence": 0.97
+      },
+      {
+        "id": "t5-2",
+        "text": "Labor: hs-TnT 64 → 88 ng/l (3 h), Krea 1,4, K 4,6, Hb 13,8, NT-proBNP 3.850.",
+        "source": {
+          "page": 7,
+          "bbox": [
+            0.091,
+            0.468,
+            0.673,
+            0.022
+          ],
+          "handwritten": true
+        },
+        "confidence": 0.89
+      },
+      {
+        "id": "t6",
+        "text": "Echo (orient.): LVEF ca. 35 %, kein Perikarderguss.",
+        "source": {
+          "page": 7,
+          "bbox": [
+            0.09,
+            0.488,
+            0.423,
+            0.023
+          ],
+          "handwritten": true
+        },
+        "confidence": 0.98
+      },
+      {
+        "id": "t7",
+        "text": "Rö.-Thorax: leichte pulmonalvenöse Stauung.",
+        "source": {
+          "page": 7,
+          "bbox": [
+            0.09,
+            0.51,
+            0.355,
+            0.023
+          ],
+          "handwritten": true
+        },
+        "confidence": 0.98
+      }
+    ],
+    "id": "p1"
+  }
+]

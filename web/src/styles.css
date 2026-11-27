@@ -474,3 +474,19 @@ dialog.dialog .btn--block + .field { margin-top: 16px; }
 .section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 16px 0 0; }
 .section-head .section-title { margin: 0; }
 .section-head .btn { margin-right: -12px; }
+
+/* ---------- Earlier / outdated entries ---------- */
+.earlier { margin-top: 8px; border-radius: var(--md-shape-md); background: var(--md-sys-color-surface-container); }
+.earlier summary {
+  list-style: none;
+  display: flex; align-items: center; justify-content: space-between;
+  min-height: 48px; padding: 0 16px;
+  font: var(--md-label-large);
+  color: var(--md-sys-color-on-surface-variant);
+  cursor: pointer;
+  border-radius: var(--md-shape-md);
+}
+.earlier summary::-webkit-details-marker { display: none; }
+.earlier summary::after { content: '▾'; transition: transform var(--md-dur-short) var(--md-ease); }
+.earlier[open] summary::after { transform: rotate(180deg); }
+.earlier .items { padding: 0 12px 8px; }

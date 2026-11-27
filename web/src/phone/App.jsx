@@ -3,6 +3,7 @@ import { encryptJson } from '@shared/crypto.js';
 import { safetyFlags } from '@shared/flags.js';
 import { confirmedPayload, initialSelection } from '@shared/review.js';
 import { analyzePages, filterExcludedPages } from '@shared/pages.js';
+import { reconcilePatients } from '@shared/reconcile.js';
 import { clearKeyboard, isNativeScanner, scanWithNativeScanner } from '@shared/bridge.js';
 import { extract, fetchHealth } from '../lib/api.js';
 import { resizeImage } from '../lib/resizeImage.js';
@@ -100,9 +101,10 @@ export default function App() {
     try {
       queue.retryFailed();
       const result = await queue.result();
-      setAllPatients(result.patients);
+      const reconciled = reconcilePatients(result.patients);
+      setAllPatients(reconciled);
       setScope(null);
-      setSelected(Object.fromEntries(result.patients.map((p) => [p.id, initialSelection(p)])));
+      setSelected(Object.fromEntries(reconciled.map((p) => [p.id, initialSelection(p)])));
       setStep('review');
     } catch (e) {
       setError(e.message);

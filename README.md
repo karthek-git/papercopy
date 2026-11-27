@@ -30,6 +30,30 @@ pair. Only a link from the same server is accepted, and the key is kept in memor
 To install it like an app on the iPhone: open the page in Safari, Share > Add to Home Screen. It then
 opens full screen, straight into scanning.
 
+## Reconciliation across documents (medications)
+
+A stack often holds several medication lists written at different times: an old stay, a fax, an ER form,
+the latest discharge letter, and a printed plan that may be outdated. After reading, medicines are
+grouped (same name after lowercasing and removing accents and spaces, plus a small brand-name table, so
+Xarelto and Rivaroxaban match; there is no fuzzy matching, so different drugs never merge). Then:
+
+- The newest **discharge letter or doctor's report** entry is the current one. A later-dated **plan, ER
+  form or fax does not override it**.
+- The other entries are kept but marked **outdated**, unticked, and collapsed under "Earlier or outdated
+  entries". Entries only in an ER form, fax or plan dated *before* the latest discharge letter are marked
+  outdated too ("older than the 30.10.2026 ...").
+- If a later-dated document disagrees with the current entry (dose, schedule or stopped/active), a
+  **please-check** note shows both ("the 03.11.2026 medication plan lists 5 mg, but the discharge letter
+  says 2,5 mg").
+- Outdated entries no longer trigger the Ramipril/Sacubitril or NSAID warnings.
+
+On the sample stack for Brunnhuber this turns 37 medication entries into the 10 current ones in the brief
+and flags the four places where the outdated 03.11 plan disagrees (`fixtures/brunnhuber-merged.json` is a
+regression test for it).
+
+Not reconciled yet: diagnoses, allergies and follow-ups (duplicates across documents remain), and a
+medicine that a later plan lists but the discharge letter does not.
+
 ## Copying
 
 - **Copy** on an item copies that one line.

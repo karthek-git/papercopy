@@ -22,6 +22,16 @@ export function initials(name) {
 
 export default function PatientCard({ patient, selectedIds, onToggle, flags, onShowScan }) {
   const selected = new Set(selectedIds);
+  const renderItem = (kind) => (item) => (
+    <ItemRow
+      key={item.id}
+      kind={kind}
+      item={item}
+      checked={selected.has(item.id)}
+      onToggle={(id) => onToggle(patient.id, id)}
+      onShowScan={onShowScan}
+    />
+  );
   return (
     <section className="card" aria-label={patient.name}>
       <div className="card__header">
@@ -61,17 +71,18 @@ export default function PatientCard({ patient, selectedIds, onToggle, flags, onS
             </CopyButton>
           </div>
           <ul className="items">
-            {patient[key].map((item) => (
-              <ItemRow
-                key={item.id}
-                kind={kind}
-                item={item}
-                checked={selected.has(item.id)}
-                onToggle={(id) => onToggle(patient.id, id)}
-                onShowScan={onShowScan}
-              />
-            ))}
+            {patient[key].filter((item) => item.reconcile?.role !== 'superseded').map(renderItem(kind))}
           </ul>
+          {patient[key].some((item) => item.reconcile?.role === 'superseded') && (
+            <details className="earlier">
+              <summary>
+                Earlier or outdated entries ({patient[key].filter((item) => item.reconcile?.role === 'superseded').length})
+              </summary>
+              <ul className="items">
+                {patient[key].filter((item) => item.reconcile?.role === 'superseded').map(renderItem(kind))}
+              </ul>
+            </details>
+          )}
         </div>
       ) : null))}
       <KeyboardActions patient={patient} selectedIds={selectedIds} />

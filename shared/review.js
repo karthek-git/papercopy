@@ -85,7 +85,10 @@ export function formatReportText(patient, selectedIds, flags = []) {
 
 /** Ids pre-ticked for a patient: everything the model was reasonably sure about. */
 export function initialSelection(patient) {
-  return CATEGORIES.flatMap((key) => (patient[key] ?? []).filter((i) => i.confidence >= LOW_CONFIDENCE).map((i) => i.id));
+  return CATEGORIES.flatMap((key) =>
+    (patient[key] ?? [])
+      .filter((i) => i.confidence >= LOW_CONFIDENCE && i.reconcile?.role !== 'superseded')
+      .map((i) => i.id));
 }
 
 /**

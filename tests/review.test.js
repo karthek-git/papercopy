@@ -163,3 +163,16 @@ test('formatReportText leaves out an unknown birth date and returns empty text w
   assert.equal(formatReportText(fullPatient(), []), '');
   assert.doesNotMatch(formatReportText(fullPatient(), ['d1', 'm1', 'a1']), /undefined|null/);
 });
+
+test('initialSelection does not pre-tick superseded (outdated) entries, but keeps current ones ticked', () => {
+  const p = patient();
+  p.medications = [
+    med({ id: 'cur', confidence: 0.95, reconcile: { role: 'current', key: 'apixaban', docLabel: 'x', alsoIn: 1, conflicts: [] } }),
+    med({ id: 'old', confidence: 0.95, reconcile: { role: 'superseded', key: 'apixaban', supersededBy: 'cur', docLabel: 'y' } }),
+    med({ id: 'plain', confidence: 0.95 }),
+  ];
+  const ticked = initialSelection(p);
+  assert.ok(ticked.includes('cur'));
+  assert.ok(ticked.includes('plain'));
+  assert.equal(ticked.includes('old'), false);
+});

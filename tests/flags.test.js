@@ -82,3 +82,50 @@ test('a patient with only a free-text item is not flagged as empty', () => {
   p.diagnoses = []; p.medications = []; p.allergies = []; p.followups = [];
   assert.equal(ids(safetyFlags(p)).includes('nothing-extracted'), false);
 });
+
+const withReconcile = (m, reconcile) => ({ ...m, reconcile });
+
+test('a superseded Ramipril entry does not trigger the Ramipril/Sacubitril flag, a current one still does', () => {
+  const p = byName('Brunnhuber');
+  const ramipril = p.medications.find((m) => m.substance === 'Ramipril');
+  ramipril.status = 'unchanged';
+  const idx = p.medications.indexOf(ramipril);
+  p.medications[idx] = withReconcile(ramipril, { role: 'superseded', key: 'ramipril', supersededBy: 'x', docLabel: '03.11.2026 Medikationsplan' });
+  assert.equal(ids(safetyFlags(p)).includes('ramipril-sacubitril'), false);
+  p.medications[idx] = withReconcile(ramipril, { role: 'current', key: 'ramipril', docLabel: 'x', alsoIn: 1, conflicts: [] });
+  assert.equal(ids(safetyFlags(p)).includes('ramipril-sacubitril'), true);
+});
+
+test('a superseded NSAID does not trigger the NSAID/anticoagulant flag', () => {
+  const p = byName('Sedlmair');
+  const ibuprofen = p.medications.find((m) => m.substance === 'Ibuprofen');
+  ibuprofen.status = 'unchanged';
+  p.medications[p.medications.indexOf(ibuprofen)] = withReconcile(ibuprofen, { role: 'superseded', key: 'ibuprofen', supersededBy: 'x', docLabel: 'old' });
+  assert.equal(ids(safetyFlags(p)).includes('nsaid-anticoagulant'), false);
+});
+
+test('a reconciliation conflict becomes a please-check flag naming the medicine, both documents and both entries', () => {
+  const p = byName('Brunnhuber');
+  const apixaban = p.medications.find((m) => m.substance === 'Apixaban');
+  p.medications[p.medications.indexOf(apixaban)] = withReconcile(apixaban, {
+    role: 'current', key: 'apixaban', docLabel: '30.10.2026 Entlassungsbericht', alsoIn: 1,
+    conflicts: [{ otherId: 'm99', otherDoc: '03.11.2026 Medikationsplan', currentDoc: '30.10.2026 Entlassungsbericht', otherSummary: '5 mg 1-0-1-0', currentSummary: '2.5 mg 1-0-1-0' }],
+  });
+  const flag = safetyFlags(p).find((f) => f.id === `medication-conflict-${apixaban.id}`);
+  assert.ok(flag, 'conflict flag present');
+  assert.match(flag.message, /Apixaban/);
+  assert.match(flag.message, /03\.11\.2026 Medikationsplan/);
+  assert.match(flag.message, /30\.10\.2026 Entlassungsbericht/);
+  assert.match(flag.message, /5 mg/);
+  assert.match(flag.message, /2\.5 mg/);
+  assert.match(flag.message, /please check/i);
+  assert.doesNotMatch(flag.message, /should (take|stop|start)/i);
+  assert.deepEqual(flag.itemIds.sort(), [apixaban.id, 'm99'].sort());
+});
+
+test('a current entry without conflicts adds no conflict flag', () => {
+  const p = byName('Brunnhuber');
+  const apixaban = p.medications.find((m) => m.substance === 'Apixaban');
+  p.medications[p.medications.indexOf(apixaban)] = withReconcile(apixaban, { role: 'current', key: 'apixaban', docLabel: 'x', alsoIn: 1, conflicts: [] });
+  assert.equal(safetyFlags(p).some((f) => f.id.startsWith('medication-conflict')), false);
+});

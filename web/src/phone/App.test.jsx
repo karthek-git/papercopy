@@ -38,6 +38,72 @@ async function addFiles(count) {
   await waitFor(() => expect(screen.getAllByAltText(/^Page \d+$/).length).toBe(count));
 }
 
+/** Brunnhuber from the fixture (discharge 30.10 on page 1) plus two entries from the later-dated plan (page 4). */
+function withOutdatedPlan() {
+  const [b] = patients();
+  const planItem = (id, substance, strength, status) => ({
+    id, text: `${substance} ${strength}`, substance, strength, scheduleRaw: '1-0-1-0', status, change: null, note: null,
+    source: { page: 4, bbox: null, handwritten: false }, confidence: 0.9,
+  });
+  b.medications.push(planItem('plan-apixaban', 'Apixaban', '5 mg', 'unchanged'));
+  b.medications.push(planItem('plan-bisoprolol', 'Bisoprolol', '2.5 mg', 'unchanged'));
+  return b;
+}
+
+describe('reconciliation across documents', () => {
+  async function readReconciled() {
+    extract.mockReset();
+    extract.mockResolvedValue({ patients: [withOutdatedPlan()], provider: 'azure' });
+    render(<App />);
+    await addFiles(1);
+    fireEvent.click(screen.getByRole('button', { name: /read documents/i }));
+    await screen.findByRole('heading', { name: 'Walter Brunnhuber' });
+    return within(screen.getByRole('region', { name: 'Walter Brunnhuber' }));
+  }
+
+  it('puts outdated entries into a collapsed "Earlier or outdated entries" list, unticked', async () => {
+    const card = await readReconciled();
+    const earlier = card.getByText(/earlier or outdated entries \(2\)/i).closest('details');
+    expect(earlier).toBeTruthy();
+    expect(earlier.open).toBe(false);
+    const inside = within(earlier);
+    expect(inside.getByLabelText('Apixaban 5 mg').checked).toBe(false);
+    expect(inside.getByLabelText('Bisoprolol 2.5 mg').checked).toBe(false);
+    expect(inside.getAllByText(/outdated/i).length).toBeGreaterThan(0);
+    expect(inside.getAllByText(/03\.11\.2026 medication plan/i).length).toBeGreaterThan(0);
+    // the current entries stay in the main list, ticked
+    expect(card.getByLabelText('Apixaban 2.5 mg 1-0-1-0').checked).toBe(true);
+  });
+
+  it('shows a please-check note when the later-dated plan disagrees with the discharge letter, but not when it agrees', async () => {
+    const card = await readReconciled();
+    expect(card.getByText(/apixaban: the 03\.11\.2026 medication plan lists 5 mg/i)).toBeTruthy();
+    expect(card.queryByText(/bisoprolol: the 03\.11\.2026/i)).toBeNull();
+  });
+
+  it('Copy section and Copy report leave the outdated entries out, and ticking one includes it', async () => {
+    const card = await readReconciled();
+    const medicationsCopy = card.getAllByRole('button', { name: /^copy section$/i })[1];
+    fireEvent.click(medicationsCopy);
+    expect(copyText.mock.calls.at(-1)[0]).not.toMatch(/Apixaban 5 mg/);
+    fireEvent.click(card.getByRole('button', { name: /^copy report$/i }));
+    expect(copyText.mock.calls.at(-1)[0]).not.toMatch(/- Apixaban 5 mg/);
+    fireEvent.click(card.getByLabelText('Apixaban 5 mg'));
+    fireEvent.click(medicationsCopy);
+    expect(copyText.mock.calls.at(-1)[0]).toMatch(/Apixaban 5 mg/);
+  });
+
+  it('shows no earlier-entries list when nothing is outdated', async () => {
+    extract.mockReset();
+    extract.mockResolvedValue({ patients: [patients()[0]], provider: 'azure' });
+    render(<App />);
+    await addFiles(1);
+    fireEvent.click(screen.getByRole('button', { name: /read documents/i }));
+    await screen.findByRole('heading', { name: 'Walter Brunnhuber' });
+    expect(screen.queryByText(/earlier or outdated entries/i)).toBeNull();
+  });
+});
+
 describe('copying whole sections and the whole report', () => {
   const card = () => within(screen.getByRole('region', { name: 'Walter Brunnhuber' }));
 

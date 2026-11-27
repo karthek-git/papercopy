@@ -4,7 +4,7 @@ const NO_ALLERGY = /keine\s+(bekannt|allergie)|\bnka\b|no known allerg/i;
 const NSAIDS = /ibuprofen|diclofenac|naproxen/i;
 const ANTICOAGULANTS = /apixaban|rivaroxaban|edoxaban|dabigatran|phenprocoumon/i;
 
-const active = (m) => m.status !== 'stopped';
+const active = (m) => m.status !== 'stopped' && m.reconcile?.role !== 'superseded';
 const named = (m, re) => re.test(m.substance ?? '');
 
 /** @returns {{id: string, severity: 'check', message: string, itemIds: string[]}[]} */
@@ -44,6 +44,17 @@ export function safetyFlags(patient) {
       message: 'An NSAID and an anticoagulant are both listed and not stopped, please check.',
       itemIds: [...anticoagulants, ...nsaids].map((m) => m.id),
     });
+  }
+
+  for (const m of meds) {
+    for (const c of m.reconcile?.conflicts ?? []) {
+      flags.push({
+        id: `medication-conflict-${m.id}`,
+        severity: 'check',
+        message: `${m.substance}: the ${c.otherDoc} lists ${c.otherSummary}, but the ${c.currentDoc} says ${c.currentSummary}. The ${c.currentDoc} is shown as current, please check.`,
+        itemIds: [m.id, c.otherId],
+      });
+    }
   }
 
   const lists = ['diagnoses', 'medications', 'allergies', 'followups', 'freetext'];
