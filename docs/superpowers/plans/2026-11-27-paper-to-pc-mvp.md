@@ -264,6 +264,119 @@ Task 10 is plain web code and is tested here. Tasks 11-12 are Swift: write the f
 
 ---
 
+## Stage 3: Continuous scanning with background extraction (approach C)
+
+Decided with the user: a live camera mode that auto-captures pages one after another, extracts in the
+background in small batches while the doctor keeps scanning, and after **10 seconds with no new page**
+asks "Finished scanning?" (Done / Keep scanning). Where the iOS shell exists, Apple's native document
+scanner (VisionKit) can feed the same pipeline; plain browsers use the web scanner. Motivated by the
+20-photo sample run: one request with 20 images silently returned an empty record for one patient and
+labeled one page off by one, so extraction now runs in batches of at most 3 pages with explicit page
+labels and a client-side merge.
+
+**Constraints for Stage 3**
+- Photos leave the phone for extraction as soon as a batch of 3 is full (before the doctor presses Done). The scan screen must say so; pages already sent cannot be recalled, and only unsent pages can be removed.
+- The camera needs HTTPS or localhost (already required). Camera frames and photos stay in memory; nothing is written to storage.
+- Auto-capture thresholds are starting values to tune on a real iPhone: stable for 900 ms, new page when the 32x32 greyscale thumbnail differs from the last capture by a mean absolute difference of at least 12, sharp enough, not blank. A manual Capture button always works.
+- Native scanner code (Swift) is written but cannot be compiled on this machine, like Stage 2.
+
+### Task 13: Batch-safe extraction (server) and empty-patient flag
+
+**Files:**
+- Modify: `server/app.js`, `server/extract.js`, `server/providers/chatCompletions.js`, `shared/flags.js`
+- Test: `tests/extract.test.js`, `tests/providers.test.js`, `tests/flags.test.js`
+
+**Interfaces:**
+- `POST /api/extract` body gains optional `pageOffset` (integer 0..1000, default 0; otherwise 400). `extractDocuments(images, provider, {pageOffset = 0} = {})` adds `pageOffset` to every `source.page` and every `documents[].page` in the result, so batches report global page numbers.
+- `chatCompletionsExtract` precedes each image with a text part `Page <n>:` (n starting at 1) so the model's page index matches the image order.
+- `safetyFlags(patient)` adds `{id:'nothing-extracted', severity:'check', message:'Nothing was extracted for <name>, please check the scan.', itemIds:[]}` when every list (diagnoses, medications, allergies, followups, freetext) is empty.
+
+- [ ] **Step 1: Write failing tests.** extract: with `pageOffset: 3` a fake provider's page 1 item becomes page 4 and `documents[].page` shifts too; endpoint rejects `pageOffset: -1`, `1.5` and `'x'` with 400 and accepts omission. providers: the request body's user content has a text part `Page 1:` immediately before the first image and `Page 2:` before the second. flags: an empty patient yields exactly the `nothing-extracted` flag mentioning the name; a patient with only a free-text item does not.
+- [ ] **Step 2:** Run `npm test`. Expected: FAIL.
+- [ ] **Step 3:** Implement.
+- [ ] **Step 4:** Run `npm test`. Expected: PASS.
+- [ ] **Step 5:** Commit `feat: batch-safe extraction`.
+
+### Task 14: Client merge and background extraction queue
+
+**Files:**
+- Create: `shared/merge.js`, `web/src/lib/extractionQueue.js`, `tests/merge.test.js`, `web/src/lib/extractionQueue.test.js`
+
+**Interfaces:**
+- `mergeBatches(results: {patients: Patient[]}[]): Patient[]` concatenates all patients, merges with `groupPatients`, and renumbers patient ids `p1, p2, ...`.
+- `class ExtractionQueue` (`web/src/lib/extractionQueue.js`): `constructor({extract, batchSize = 3, concurrency = 2})` where `extract(images, {pageOffset}) => Promise<{patients, provider}>`; `add(page)` appends `{mediaType,data}` and starts a batch whenever `batchSize` pages are unsent; `flush()` sends any remaining pages as a final batch; `state()` returns `{added, sent, batches:[{offset,size,status:'pending'|'running'|'done'|'failed',error?}]}`; `unsentCount()`; `removeUnsent(index)`; `retryFailed()`; `result(): Promise<{patients: Patient[], provider: string}>` resolves after all batches finished (call after `flush()`) via `mergeBatches`, and rejects with the first batch error when any batch is still failed; `onChange(listener)` returns an unsubscribe function.
+
+- [ ] **Step 1: Write failing tests.** merge: two batches with the same patient (name+dob) merge into one with unique item ids and ids `p1`..; different dob stays separate. queue (fake extract recording calls): seven pages added give batches of 3, 3 and (after `flush()`) 1 with offsets 0, 3, 6; concurrency never exceeds 2; `removeUnsent` removes only unsent pages and refuses sent ones; a failing batch shows `failed`, `result()` rejects, `retryFailed()` re-runs it and `result()` then resolves with merged patients; `onChange` fires on state changes and the unsubscribe stops it.
+- [ ] **Step 2:** Run `npm test`. Expected: FAIL.
+- [ ] **Step 3:** Implement.
+- [ ] **Step 4:** Run `npm test`. Expected: PASS.
+- [ ] **Step 5:** Commit `feat: extraction queue and merge`.
+
+### Task 15: Scan detection state machine
+
+**Files:**
+- Create: `shared/scanDetect.js`, `tests/scanDetect.test.js`
+
+**Interfaces:**
+- `meanAbsDiff(a: Uint8Array, b: Uint8Array): number`, `sharpness(grey: Uint8Array, width: number, height: number): number` (variance of a 4-neighbour Laplacian), `contrast(grey: Uint8Array): number` (standard deviation).
+- `class ScanDetector` with options `{stableMs = 900, motionThreshold = 6, newPageThreshold = 12, minSharpness = 40, minContrast = 20, idleMs = 10000}`: `feed(frame: {t: number, grey: Uint8Array, width: number, height: number}): {event: 'capture'|'idle'|null}`; `markCaptured(frame)` (also used for manual captures); `reset()`. Rules: a frame is stable when its diff to the previous frame is below `motionThreshold`; it triggers `capture` once it has been stable for `stableMs`, is sharp, has contrast, and differs from the last captured thumbnail by at least `newPageThreshold` (always true before the first capture); after a capture the same page never triggers again until it differs; `idle` fires once when at least one page was captured and `idleMs` passed since the last capture or since the idle dialog was dismissed (`dismissIdle(t)` restarts the timer); no `idle` before the first capture.
+
+- [ ] **Step 1: Write failing tests** with synthetic grey frames (flat, noisy, and two clearly different patterned "pages"): a held page captures once after `stableMs`; moving frames never capture; a blurry or blank stable frame never captures; the same page held for a long time does not capture twice; swapping to a different page captures again after it is stable; `idle` fires 10 s after the last capture and only once until `dismissIdle`; no idle before any capture; `markCaptured` on a manual capture suppresses an immediate auto-capture of the same page.
+- [ ] **Step 2:** Run `npm test`. Expected: FAIL.
+- [ ] **Step 3:** Implement as pure code (no DOM).
+- [ ] **Step 4:** Run `npm test`. Expected: PASS.
+- [ ] **Step 5:** Commit `feat: scan detector`.
+
+### Task 16: Live scan screen and phone flow integration
+
+**Files:**
+- Create: `web/src/lib/camera.js`, `web/src/phone/LiveScan.jsx`, `web/src/phone/LiveScan.test.jsx`
+- Modify: `web/src/phone/App.jsx`, `web/src/phone/CaptureStep.jsx`, `web/src/phone/App.test.jsx`, `web/src/styles.css`
+
+**Interfaces:**
+- `createCamera(): Promise<Camera>` where `Camera = {video: HTMLVideoElement, grabFrame(): {t, grey, width, height}, capturePage(): Promise<{mediaType:'image/jpeg', data:string, previewUrl:string}>, stop(): void}`; uses `getUserMedia({video:{facingMode:'environment', width:{ideal:3840}, height:{ideal:2160}}})`, a 32x32 greyscale thumbnail for detection (plus a 160-wide copy for sharpness), and the same 2000 px / 0.85 JPEG output as `resizeImage`. Errors map to messages ("Camera permission denied", "No camera available", "The camera needs HTTPS").
+- `LiveScan({createCamera = createCamera, queue, onDone, onCancel, now = Date.now})`: shows the live video, a counter ("3 pages, 2 sent for reading"), a thumbnail strip (each unsent page has a remove button; sent pages show a tick), a Capture button, a Done button, a flash on capture and a line "Photos are sent for reading as you scan." It polls `grabFrame()` every 150 ms into a `ScanDetector`; on `capture` it calls `capturePage()` and `queue.add(page)`; on `idle` it shows a dialog "Finished scanning?" with "Done" and "Keep scanning" (which calls `dismissIdle`); Done flushes the queue and calls `onDone()`; unmount stops the camera.
+- `App` flow: step `capture` offers "Scan with camera" (opens `LiveScan`) and the existing file input; picked files also go through `queue.add`. After Done or "Read documents" the app calls `queue.flush()`, shows "Reading documents… batch x of y" from `queue.state()`, then `queue.result()` feeds the existing review step. A failed batch shows its error with a Retry button.
+
+- [ ] **Step 1: Write failing tests.** LiveScan with a fake `createCamera` and fake timers: a stable frame sequence captures a page and adds it to a fake queue; 10 s later the dialog appears; "Keep scanning" hides it and it reappears after another 10 s; "Done" flushes the queue and calls `onDone`; manual Capture adds a page; unmounting calls `camera.stop()`; a rejected `createCamera` shows its message and a fallback hint to use the file picker. App: with the API mocked, adding 4 files results in two `extract` calls (3 pages, then 1 after Read documents) whose second call has `pageOffset` 3, and the review step shows the merged patients; a failed batch shows Retry and recovers.
+- [ ] **Step 2:** Run `npm test`. Expected: FAIL.
+- [ ] **Step 3:** Implement; `api.extract(images, {pageOffset})` sends `pageOffset`.
+- [ ] **Step 4:** Run `npm test`. Expected: PASS. Then a manual check in desktop Chrome with a fake video device if available; report what could not be checked (real iPhone camera quality, thresholds).
+- [ ] **Step 5:** Commit `feat: live scan with background extraction`.
+
+### Task 17: Native scanner bridge (web side)
+
+**Files:**
+- Modify: `shared/bridge.js`, `web/src/phone/LiveScan.jsx` (or `CaptureStep.jsx`), `tests/bridge.test.js`, `web/src/phone/LiveScan.test.jsx`
+
+**Interfaces:**
+- `isNativeScanner(): boolean` (true when `globalThis.webkit?.messageHandlers?.documentScanner?.postMessage` is a function); `scanWithNativeScanner(): Promise<{mediaType:'image/jpeg', data:string}[]>` posts `{type:'scan', maxEdge: 2000}` and returns the handler's reply (a Promise on `WKScriptMessageHandlerWithReply`), validating that it is an array of at most 20 items with `mediaType==='image/jpeg'` and a non-empty `data` string; rejects with a readable error otherwise or when the user cancels (reply `[]` resolves to an empty array).
+- UI: when `isNativeScanner()`, the scan screen offers "Scan with iPhone scanner"; returned pages get preview URLs and go through the same `queue.add`.
+
+- [ ] **Step 1: Write failing tests** with a fake handler: not native without the handler; a valid reply is returned; a reply that is not an array, has more than 20 pages, or has a page without `data` rejects; a cancelled scan (`[]`) returns `[]`; the button renders only when native and feeds pages to the queue.
+- [ ] **Step 2:** Run `npm test`. Expected: FAIL.
+- [ ] **Step 3:** Implement.
+- [ ] **Step 4:** Run `npm test`. Expected: PASS.
+- [ ] **Step 5:** Commit `feat: native scanner bridge (web)`.
+
+### Task 18: Native scanner (Swift, VisionKit)
+
+**Files:**
+- Create: `ios/App/DocumentScannerBridge.swift`, `ios/Shared/ScanGeometry.swift`, `ios/Tests/ScanGeometryTests.swift`
+- Modify: `ios/App/WebViewController.swift`, `ios/Package.swift`, `ios/README.md`
+
+**Interfaces:**
+- `enum ScanGeometry { static func scaledSize(width: Int, height: Int, maxEdge: Int) -> (width: Int, height: Int) }` (never upscales, keeps aspect ratio, rounds to whole pixels).
+- `final class DocumentScannerBridge: NSObject, WKScriptMessageHandlerWithReply, VNDocumentCameraViewControllerDelegate` registered as `documentScanner`: accepts `{type:'scan', maxEdge}` only from the main frame on the configured host, presents `VNDocumentCameraViewController`, and replies with an array of `{mediaType:'image/jpeg', data:<base64>}` (each page scaled with `ScanGeometry`, JPEG quality 0.85); an empty array when the user cancels; an error string when scanning is unsupported. Replies exactly once per request.
+
+- [ ] **Step 1: Write failing tests** `ScanGeometryTests`: a 3072x4096 page with maxEdge 2000 gives 1500x2000; a smaller page is unchanged; a landscape page scales the width; zero or negative maxEdge is treated as unscaled.
+- [ ] **Step 2:** Teammate (or `swift test`) runs them. Expected: FAIL. Not run here.
+- [ ] **Step 3:** Implement; add `NSCameraUsageDescription` to the README setup; register the handler in `WebViewController`.
+- [ ] **Step 4:** Teammate runs the tests and checks on a device: the scanner opens, multi-page scan returns pages, cancelling returns to the web page.
+- [ ] **Step 5:** Commit `feat: native document scanner`.
+
+---
+
 ## Self-Review
 
 - **Coverage:** capture (T8), extraction with schema (T3), rules layer for schedules/status/grouping (T2), safety flags (T4), doctor review with source highlight and confidence (T8), QR-paired E2E relay (T6, T9), FHIR export with Provenance and before/after (T5, T7, T9). Stretch items are listed as out of scope. Stage 2 (tasks 10-12) adds the keyboard path. Provider choice A (switchable cloud / local / demo extraction) is covered by Task 3.
