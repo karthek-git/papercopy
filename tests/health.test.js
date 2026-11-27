@@ -15,7 +15,7 @@ test('GET /api/health reports demo mode when no provider is configured', async (
   try {
     const res = await fetch(`http://127.0.0.1:${server.address().port}/api/health`);
     assert.equal(res.status, 200);
-    assert.deepEqual(await res.json(), { ok: true, demo: true });
+    assert.deepEqual(await res.json(), { ok: true, demo: true, provider: 'demo' });
   } finally {
     server.close();
   }

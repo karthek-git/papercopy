@@ -1,0 +1,445 @@
+{
+  "patients": [
+    {
+      "name": "Walter Brunnhuber",
+      "dob": "1946-03-04",
+      "documents": [
+        {
+          "type": "discharge letter",
+          "date": "2026-10-30",
+          "page": 1
+        },
+        {
+          "type": "ER form",
+          "date": "2026-10-28",
+          "page": 3
+        },
+        {
+          "type": "medication plan",
+          "date": "2026-11-03",
+          "page": 4
+        }
+      ],
+      "diagnoses": [
+        {
+          "id": "d1",
+          "text": "Hyperkaliämie, behoben",
+          "source": {
+            "page": 1,
+            "bbox": null,
+            "handwritten": false
+          },
+          "confidence": 0.95,
+          "certainty": "confirmed",
+          "status": "resolved",
+          "change": null
+        }
+      ],
+      "medications": [
+        {
+          "id": "m1",
+          "text": "Sacubitril/Valsartan 24/26 mg 1-0-1-0",
+          "source": {
+            "page": 1,
+            "bbox": null,
+            "handwritten": false
+          },
+          "confidence": 0.95,
+          "substance": "Sacubitril/Valsartan",
+          "strength": "24/26 mg",
+          "scheduleRaw": "1-0-1-0",
+          "status": "new",
+          "change": null,
+          "note": "ersetzt Ramipril"
+        },
+        {
+          "id": "m2",
+          "text": "Empagliflozin 10 mg 1-0-0-0",
+          "source": {
+            "page": 1,
+            "bbox": null,
+            "handwritten": false
+          },
+          "confidence": 0.95,
+          "substance": "Empagliflozin",
+          "strength": "10 mg",
+          "scheduleRaw": "1-0-0-0",
+          "status": "new",
+          "change": null,
+          "note": null
+        },
+        {
+          "id": "m3",
+          "text": "Apixaban 2.5 mg 1-0-1-0",
+          "source": {
+            "page": 1,
+            "bbox": null,
+            "handwritten": false
+          },
+          "confidence": 0.95,
+          "substance": "Apixaban",
+          "strength": "2.5 mg",
+          "scheduleRaw": "1-0-1-0",
+          "status": "changed",
+          "change": {
+            "from": "5 mg",
+            "to": "2.5 mg"
+          },
+          "note": "Alter ≥ 80 und Kreatinin ≥ 1,5"
+        },
+        {
+          "id": "m4",
+          "text": "Torasemid 20 mg",
+          "source": {
+            "page": 1,
+            "bbox": null,
+            "handwritten": false
+          },
+          "confidence": 0.95,
+          "substance": "Torasemid",
+          "strength": "20 mg",
+          "scheduleRaw": null,
+          "status": "changed",
+          "change": {
+            "from": "10 mg",
+            "to": "20 mg"
+          },
+          "note": null
+        },
+        {
+          "id": "m5",
+          "text": "Ramipril 5 mg 1-0-0-0",
+          "source": {
+            "page": 1,
+            "bbox": null,
+            "handwritten": false
+          },
+          "confidence": 0.95,
+          "substance": "Ramipril",
+          "strength": "5 mg",
+          "scheduleRaw": "1-0-0-0",
+          "status": "stopped",
+          "change": null,
+          "note": null
+        },
+        {
+          "id": "m6",
+          "text": "Metformin",
+          "source": {
+            "page": 1,
+            "bbox": null,
+            "handwritten": false
+          },
+          "confidence": 0.95,
+          "substance": "Metformin",
+          "strength": null,
+          "scheduleRaw": null,
+          "status": "stopped",
+          "change": null,
+          "note": null
+        },
+        {
+          "id": "m7",
+          "text": "Amiodaron 200 mg",
+          "source": {
+            "page": 1,
+            "bbox": null,
+            "handwritten": false
+          },
+          "confidence": 0.95,
+          "substance": "Amiodaron",
+          "strength": "200 mg",
+          "scheduleRaw": null,
+          "status": "unchanged",
+          "change": null,
+          "note": null
+        },
+        {
+          "id": "m8",
+          "text": "Bisoprolol 2.5 mg",
+          "source": {
+            "page": 1,
+            "bbox": null,
+            "handwritten": false
+          },
+          "confidence": 0.95,
+          "substance": "Bisoprolol",
+          "strength": "2.5 mg",
+          "scheduleRaw": null,
+          "status": "unchanged",
+          "change": null,
+          "note": null
+        },
+        {
+          "id": "m9",
+          "text": "Atorvastatin 40 mg",
+          "source": {
+            "page": 1,
+            "bbox": null,
+            "handwritten": false
+          },
+          "confidence": 0.95,
+          "substance": "Atorvastatin",
+          "strength": "40 mg",
+          "scheduleRaw": null,
+          "status": "unchanged",
+          "change": null,
+          "note": null
+        },
+        {
+          "id": "m10",
+          "text": "Pantoprazol 20 mg",
+          "source": {
+            "page": 1,
+            "bbox": null,
+            "handwritten": false
+          },
+          "confidence": 0.95,
+          "substance": "Pantoprazol",
+          "strength": "20 mg",
+          "scheduleRaw": null,
+          "status": "unchanged",
+          "change": null,
+          "note": null
+        }
+      ],
+      "allergies": [
+        {
+          "id": "a1",
+          "text": "jodhaltiges Kontrastmittel",
+          "source": {
+            "page": 3,
+            "bbox": null,
+            "handwritten": true
+          },
+          "confidence": 0.9
+        },
+        {
+          "id": "a2",
+          "text": "keine bekannt",
+          "source": {
+            "page": 1,
+            "bbox": null,
+            "handwritten": false
+          },
+          "confidence": 0.9
+        }
+      ],
+      "followups": [
+        {
+          "id": "f1",
+          "text": "Kreatinin und Kalium in 1 Woche kontrollieren",
+          "source": {
+            "page": 1,
+            "bbox": null,
+            "handwritten": false
+          },
+          "confidence": 0.95
+        },
+        {
+          "id": "f2",
+          "text": "ICD-Evaluation (implantierbarer Defibrillator) um 01/2027",
+          "source": {
+            "page": 1,
+            "bbox": null,
+            "handwritten": false
+          },
+          "confidence": 0.95
+        }
+      ],
+      "freetext": []
+    },
+    {
+      "name": "Anton Sedlmair",
+      "dob": "1952-07-08",
+      "documents": [
+        {
+          "type": "fax",
+          "date": "2026-11-19",
+          "page": 5
+        },
+        {
+          "type": "medication plan",
+          "date": "2026-11-17",
+          "page": 6
+        }
+      ],
+      "diagnoses": [
+        {
+          "id": "d1",
+          "text": "V.a. komplizierter Harnwegsinfekt",
+          "source": {
+            "page": 5,
+            "bbox": null,
+            "handwritten": false
+          },
+          "confidence": 0.95,
+          "certainty": "suspected",
+          "status": "active",
+          "change": null
+        },
+        {
+          "id": "d2",
+          "text": "V.a. Dehydratation",
+          "source": {
+            "page": 5,
+            "bbox": null,
+            "handwritten": false
+          },
+          "confidence": 0.95,
+          "certainty": "suspected",
+          "status": "active",
+          "change": null
+        },
+        {
+          "id": "d3",
+          "text": "CKD Stadium 3 (eGFR 35, handschriftlich)",
+          "source": {
+            "page": 5,
+            "bbox": null,
+            "handwritten": true
+          },
+          "confidence": 0.5,
+          "certainty": "confirmed",
+          "status": "active",
+          "change": {
+            "from": "Stadium 2",
+            "to": "Stadium 3"
+          }
+        },
+        {
+          "id": "d4",
+          "text": "Herzschrittmacher 2021 (handschriftlich)",
+          "source": {
+            "page": 5,
+            "bbox": null,
+            "handwritten": true
+          },
+          "confidence": 0.8,
+          "certainty": "confirmed",
+          "status": "active",
+          "change": null
+        },
+        {
+          "id": "d5",
+          "text": "Bronchitis 2019 (Akut)",
+          "source": {
+            "page": 5,
+            "bbox": null,
+            "handwritten": false
+          },
+          "confidence": 0.95,
+          "certainty": "confirmed",
+          "status": "history",
+          "change": null
+        },
+        {
+          "id": "d6",
+          "text": "Knieschmerz 2023 (Akut)",
+          "source": {
+            "page": 5,
+            "bbox": null,
+            "handwritten": false
+          },
+          "confidence": 0.95,
+          "certainty": "confirmed",
+          "status": "history",
+          "change": null
+        }
+      ],
+      "medications": [
+        {
+          "id": "m1",
+          "text": "Rivaroxaban 15 mg",
+          "source": {
+            "page": 6,
+            "bbox": null,
+            "handwritten": true
+          },
+          "confidence": 0.85,
+          "substance": "Rivaroxaban",
+          "strength": "15 mg",
+          "scheduleRaw": null,
+          "status": "changed",
+          "change": {
+            "from": "20 mg",
+            "to": "15 mg"
+          },
+          "note": "ab 18.11."
+        },
+        {
+          "id": "m2",
+          "text": "Metformin",
+          "source": {
+            "page": 6,
+            "bbox": null,
+            "handwritten": true
+          },
+          "confidence": 0.85,
+          "substance": "Metformin",
+          "strength": null,
+          "scheduleRaw": null,
+          "status": "paused",
+          "change": null,
+          "note": "pausiert seit 17.11"
+        },
+        {
+          "id": "m3",
+          "text": "Ibuprofen",
+          "source": {
+            "page": 6,
+            "bbox": null,
+            "handwritten": true
+          },
+          "confidence": 0.9,
+          "substance": "Ibuprofen",
+          "strength": null,
+          "scheduleRaw": null,
+          "status": "stopped",
+          "change": null,
+          "note": "STOP!"
+        },
+        {
+          "id": "m4",
+          "text": "Cefpodoxim 200 mg 1-0-1-0",
+          "source": {
+            "page": 5,
+            "bbox": null,
+            "handwritten": false
+          },
+          "confidence": 0.95,
+          "substance": "Cefpodoxim",
+          "strength": "200 mg",
+          "scheduleRaw": "1-0-1-0",
+          "status": "temporary",
+          "change": null,
+          "note": "7 Tage ab 17.11"
+        }
+      ],
+      "allergies": [],
+      "followups": [],
+      "freetext": [
+        {
+          "id": "t1",
+          "text": "irgendwas Pflanzliches für die Prostata",
+          "source": {
+            "page": 6,
+            "bbox": null,
+            "handwritten": true
+          },
+          "confidence": 0.7
+        },
+        {
+          "id": "t2",
+          "text": "Magnesium",
+          "source": {
+            "page": 6,
+            "bbox": null,
+            "handwritten": true
+          },
+          "confidence": 0.8
+        }
+      ]
+    }
+  ]
+}

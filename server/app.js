@@ -2,16 +2,40 @@ import express from 'express';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { getProvider } from './providers/index.js';
+import { extractDocuments } from './extract.js';
+import { httpError } from './errors.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const MEDIA_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const MAX_IMAGES = 20;
 
-export function createApp() {
+function checkImages(images) {
+  if (!Array.isArray(images) || images.length === 0) throw httpError(400, 'Send at least one image');
+  if (images.length > MAX_IMAGES) throw httpError(400, `Send at most ${MAX_IMAGES} images`);
+  for (const img of images) {
+    if (!img || !MEDIA_TYPES.has(img.mediaType) || typeof img.data !== 'string' || img.data === '') {
+      throw httpError(400, 'Each image needs a mediaType of image/jpeg, image/png or image/webp and base64 data');
+    }
+  }
+}
+
+export function createApp({ provider = getProvider(process.env) } = {}) {
   const app = express();
   app.use(express.json({ limit: '25mb' }));
 
   app.get('/api/health', (_req, res) => {
-    const demo = !process.env.AZURE_OPENAI_API_KEY && !process.env.EXTRACT_PROVIDER;
-    res.json({ ok: true, demo });
+    res.json({ ok: true, demo: provider.name === 'demo', provider: provider.name });
+  });
+
+  app.post('/api/extract', async (req, res) => {
+    try {
+      checkImages(req.body?.images);
+      res.json(await extractDocuments(req.body.images, provider));
+    } catch (err) {
+      const status = Number.isInteger(err.status) && err.status >= 400 && err.status < 600 ? err.status : 500;
+      res.status(status).json({ error: status === 500 ? 'Extraction failed' : err.message });
+    }
   });
 
   const dist = path.join(root, 'dist');
