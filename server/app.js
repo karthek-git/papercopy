@@ -21,13 +21,15 @@ function checkImages(images) {
   }
 }
 
-export function createApp({ provider = getProvider(process.env) } = {}) {
+export function createApp({ provider = getProvider(process.env), publicUrl = process.env.PUBLIC_URL ?? null } = {}) {
   const app = express();
   app.use(express.json({ limit: '25mb' }));
 
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true, demo: provider.name === 'demo', provider: provider.name });
   });
+
+  app.get('/api/config', (_req, res) => res.json({ publicUrl }));
 
   app.post('/api/extract', async (req, res) => {
     try {

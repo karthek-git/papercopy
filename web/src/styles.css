@@ -33,3 +33,6 @@ button.link { border: none; background: none; color: #0b5cad; text-decoration: u
 .viewer__page img { width: 100%; display: block; }
 .viewer__box { position: absolute; border: 3px solid #ffcf3d; background: rgb(255 207 61 / 20%); }
 .spinner { font-size: 1.1rem; padding: 2rem 0; }
+.url { word-break: break-all; font-size: 0.8rem; }
+.diff { width: 100%; border-collapse: collapse; }
+.diff th, .diff td { text-align: left; padding: 0.35rem 0.5rem; border-bottom: 1px solid #e6eaee; }

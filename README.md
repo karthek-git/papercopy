@@ -1,0 +1,90 @@
+# Paper-to-PC (MVP)
+
+Photograph paper medical letters on a phone, let a vision model extract diagnoses, medications and
+allergies, review and confirm them, then either **copy items one by one** into another app or **send
+them encrypted to a hospital PC** that writes them to a FHIR record.
+
+> **Fake data only.** This is a hackathon demo. Real patient data needs an EU-hosted, zero-retention
+> deployment, a data processing agreement, a data protection impact assessment and sign-off from the
+> hospital's data protection officer. Nothing here has been reviewed for medical-device or AI Act status.
+
+## Two ways to hand data on
+
+1. **Copy per item** (phone page): every item has a Copy button; paste it into the hospital's separate
+   iPhone app, which syncs to the PC itself. Works without any PC page.
+   *Heads up:* iOS Universal Clipboard can mirror copied text to other Apple devices on the same iCloud
+   account. The copy text contains no patient name or date of birth, but it is still health data.
+2. **PC page** (for hospitals without that app): the PC shows a QR code; the phone scans it, the doctor
+   confirms items, and only the confirmed items travel, encrypted in the browser (AES-GCM). The key is in
+   the URL `#fragment` and never reaches the server. The relay forwards ciphertext and keeps nothing.
+
+Follow-ups, free-text items and "keine bekannt" allergy statements are shown on the PC page as
+**not written to the record** (the four FHIR resources in the brief do not cover them).
+
+## Run it
+
+```bash
+npm install
+npm run build          # builds the React pages into dist/
+npm start              # http://localhost:3000  (demo mode: no model needed)
+```
+
+Open `http://localhost:3000/pc.html` on the PC. Without a model configured the server runs in **demo
+mode** and returns the answer key from `fixtures/demo-extraction.json` for any photo.
+
+Development: `npm run dev:server` and `npm run dev:web` (Vite proxies `/api`, `/relay`, `/mock-fhir`).
+Tests: `npm test` (Node tests for server and shared code, Vitest for the React components).
+
+### A real iPhone needs HTTPS (camera and encryption)
+
+```bash
+./scripts/gen-cert.sh                      # self-signed cert for localhost + LAN IP into certs/
+PUBLIC_URL=https://<your-LAN-IP>:3000 npm start
+```
+
+Trust the certificate on the phone (Settings > General > About > Certificate Trust Settings), then
+scan the QR code shown on `https://<your-LAN-IP>:3000/pc.html`.
+
+## Extraction providers (one per deployment)
+
+Chosen with `EXTRACT_PROVIDER` (`azure`, `openai-compatible`, `demo`). Default: `azure` when
+`AZURE_OPENAI_API_KEY` is set, otherwise `demo`. There is **no automatic fallback**: if the chosen
+provider fails you get an error, and data never silently goes elsewhere. The phone page shows which
+provider reads the documents.
+
+### Azure OpenAI (EU)
+
+```bash
+export AZURE_OPENAI_ENDPOINT=https://<resource>.openai.azure.com
+export AZURE_OPENAI_DEPLOYMENT=<deployment name>
+export AZURE_OPENAI_API_KEY=...
+export AZURE_OPENAI_API_VERSION=2024-10-21   # default; verify against current Azure docs
+```
+
+The code cannot check where your data is processed. In Azure you must:
+- create the resource in an **EU region** (for example Sweden Central or West Europe);
+- deploy the model as **Data Zone Standard (EU)**;
+- apply to Microsoft for **modified abuse monitoring / zero data retention**. Reportedly this is
+  approval-based, not a switch. Confirm with Microsoft, in writing, whether it covers image inputs.
+
+The server logs the endpoint host at startup (never the key).
+
+### Local model on a Mac (for the teammate)
+
+Serve a vision model (for example a Gemma 4 build) through any OpenAI-compatible server such as Ollama
+or an MLX server. Then either run this server on the Mac, or point a server elsewhere at the Mac:
+
+```bash
+export EXTRACT_PROVIDER=openai-compatible
+export OPENAI_COMPAT_BASE_URL=http://localhost:11434/v1
+export OPENAI_COMPAT_MODEL=<model name>
+export EXTRACT_TIMEOUT_MS=300000     # local models are slow
+```
+
+Exact server flags and model names are for you to confirm; they are not verified here. Testing starts on
+Azure; validate the local provider later with the same sample pages and the answer key in the brief.
+
+## What is not built
+
+On-device de-identification, ICD-10-GM retrieval, ATC mapping, decoding the 2D medication-plan code,
+image deskew and shadow removal, and the iOS keyboard (Stage 2 in the plan).
