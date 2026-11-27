@@ -606,14 +606,14 @@ dialog.dialog .btn--block + .field { margin-top: 16px; }
 .fab-bar--scan .fab-bar__buttons { display: flex; justify-content: center; align-items: center; gap: 16px; }
 .livescan { padding-bottom: 190px; }
 
-/* ---------- Language picker (top app bar) ---------- */
+/* ---------- Language switch: small "EN | DE" text (top app bar) ---------- */
 .top-app-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.lang-select select {
-  min-height: 40px;
-  padding: 0 28px 0 12px;
-  border: 1px solid var(--md-sys-color-outline-variant);
-  border-radius: var(--md-shape-full);
-  background: var(--md-sys-color-surface);
-  color: var(--md-sys-color-on-surface);
-  font: var(--md-label-large);
+.lang-switch { display: flex; align-items: center; font: var(--md-label-medium); color: var(--md-sys-color-on-surface-variant); }
+.lang-switch__item { display: inline-flex; align-items: center; }
+.lang-switch__sep { opacity: 0.5; }
+.lang-switch button {
+  min-width: 44px; min-height: 44px; /* touch target; the text itself stays small */
+  border: 0; background: none; cursor: pointer;
+  color: inherit; font: inherit; letter-spacing: 0.05em;
 }
+.lang-switch button[aria-pressed="true"] { color: var(--md-sys-color-primary); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }

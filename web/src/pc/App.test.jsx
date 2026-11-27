@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react';
 import App from './App.jsx';
 import fixture from '../../../fixtures/demo-extraction.json';
 import { encryptJson, generateKey } from '@shared/crypto.js';
@@ -154,7 +154,7 @@ describe('PC page language', () => {
     render(<App />);
     expect(screen.getByText('Klinik-PC')).toBeTruthy();
     expect(screen.getByRole('heading', { name: /telefon verbinden/i })).toBeTruthy();
-    fireEvent.change(screen.getByRole('combobox', { name: /sprache/i }), { target: { value: 'en' } });
+    fireEvent.click(within(screen.getByRole('group', { name: /sprache/i })).getByRole('button', { name: 'EN' }));
     expect(screen.getByText('Hospital PC')).toBeTruthy();
     vi.restoreAllMocks();
   });

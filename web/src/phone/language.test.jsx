@@ -20,7 +20,9 @@ afterEach(() => {
   document.documentElement.lang = 'en';
 });
 
-const picker = () => screen.getByRole('combobox', { name: /language|sprache/i });
+const group = () => screen.getByRole('group', { name: /language|sprache/i });
+const pick = (code) => fireEvent.click(within(group()).getByRole('button', { name: code }));
+const pressed = (code) => within(group()).getByRole('button', { name: code }).getAttribute('aria-pressed');
 
 describe('language', () => {
   it('follows a German system language by default', () => {
@@ -30,7 +32,8 @@ describe('language', () => {
     expect(screen.getByText(/fotos auswählen/i)).toBeTruthy();
     expect(within(screen.getByRole('navigation', { name: /hauptnavigation/i })).getByRole('button', { name: /^scannen$/i })).toBeTruthy();
     expect(document.documentElement.lang).toBe('de');
-    expect(picker().value).toBe('system');
+    expect(pressed('DE')).toBe('true');
+    expect(pressed('EN')).toBe('false');
   });
 
   it('is English for any other system language', () => {
@@ -43,23 +46,25 @@ describe('language', () => {
   it('the picker switches the language immediately and remembers the choice', () => {
     systemLanguages(['en-US']);
     const { unmount } = render(<App />);
-    fireEvent.change(picker(), { target: { value: 'de' } });
+    expect(pressed('EN')).toBe('true');
+    pick('DE');
     expect(screen.getByRole('button', { name: /^neuer scan$/i })).toBeTruthy();
-    expect(picker().value).toBe('de');
+    expect(pressed('DE')).toBe('true');
     unmount();
     render(<App />);
     expect(screen.getByRole('button', { name: /^neuer scan$/i })).toBeTruthy();
-    fireEvent.change(picker(), { target: { value: 'en' } });
+    pick('EN');
     expect(screen.getByRole('button', { name: /^new scan$/i })).toBeTruthy();
   });
 
-  it('choosing System default follows the system again', () => {
+  it('an explicit choice beats the system language, and the buttons are small text', () => {
     systemLanguages(['de-DE']);
     render(<App />);
-    fireEvent.change(picker(), { target: { value: 'en' } });
+    pick('EN');
     expect(screen.getByRole('button', { name: /^new scan$/i })).toBeTruthy();
-    fireEvent.change(picker(), { target: { value: 'system' } });
-    expect(screen.getByRole('button', { name: /^neuer scan$/i })).toBeTruthy();
+    expect(pressed('EN')).toBe('true');
+    expect(within(group()).getByRole('button', { name: 'EN' }).textContent).toBe('EN');
+    expect(within(group()).getByRole('button', { name: 'DE' }).textContent).toBe('DE');
   });
 
   it('the PC tab is in German too', () => {
