@@ -624,3 +624,24 @@ dialog.dialog .btn--block + .field { margin-top: 16px; }
   color: var(--md-sys-color-primary);
   font: var(--md-label-medium); font-weight: 700; letter-spacing: 0.06em;
 }
+
+/* ---------- Live scan: the camera fills the whole screen; top buttons float on it; the bottom panel is solid ---------- */
+.livescan { position: fixed; inset: 0; z-index: 6; display: flex; flex-direction: column; gap: 0; padding: 0; background: #000; }
+.livescan__stage { flex: 1; min-height: 0; height: auto; border-radius: 0; }
+.livescan__top {
+  position: absolute; z-index: 2; margin: 0;
+  top: calc(env(safe-area-inset-top) + 8px); left: 12px; right: 12px;
+}
+.livescan__top .icon-btn,
+.livescan__top .chip { background: rgb(0 0 0 / 0.5); color: #fff; border-color: transparent; border-radius: var(--md-shape-full); }
+.livescan__tip, .livescan > .banner {
+  position: absolute; z-index: 2; margin: 0;
+  top: calc(env(safe-area-inset-top) + 64px); left: 12px; right: 12px;
+}
+.livescan__tip { padding: 10px 14px; border-radius: var(--md-shape-lg); background: rgb(0 0 0 / 0.65); color: #fff; }
+.livescan .fab-bar--scan {
+  position: static; flex: none; pointer-events: auto;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  background: var(--md-sys-color-surface-container);
+}
+.livescan .fab-bar--scan .strip { background: var(--md-sys-color-surface-container-high); box-shadow: none; }
